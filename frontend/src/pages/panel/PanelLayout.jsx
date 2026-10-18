@@ -16,11 +16,6 @@ export default function PanelLayout() {
     user?.role === 'pemilik'
       ? [
           ['/panel/dashboard', 'Dashboard'],
-          ['/panel/produk', 'Produk'],
-          ['/panel/kategori', 'Kategori Produk'],
-          ['/panel/pesanan', 'Pesanan'],
-          ['/panel/penawaran', 'Penawaran'],
-          ['/panel/konsultasi', 'Chat'],
           ['/panel/laporan', 'Laporan'],
           ['/panel/akun', 'Akun Admin'],
         ]

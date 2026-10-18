@@ -32,6 +32,116 @@ class BuyerFlowTest extends TestCase
         return User::where('username', 'pembeli_andi')->firstOrFail();
     }
 
+    #[TestWith([null])]
+    #[TestWith(['invalid-token'])]
+    public function test_mobile_checkout_returns_401_without_valid_session(?string $token): void
+    {
+        $payload = $this->payload();
+        if ($token !== null) {
+            $this->withToken($token);
+        }
+
+        $this->postJson('/api/pembeli/pesanan', $payload)->assertUnauthorized();
+
+        $this->assertDatabaseCount('pesanan', 0);
+        $this->assertDatabaseCount('pelanggan', 0);
+    }
+
+    public function test_mobile_checkout_returns_403_for_admin(): void
+    {
+        $admin = User::factory()->create();
+        $payload = $this->payload();
+
+        $this->actingAs($admin, 'sanctum')->postJson('/api/pembeli/pesanan', $payload)->assertForbidden();
+
+        $this->assertDatabaseCount('pesanan', 0);
+    }
+
+    public function test_mobile_order_appears_in_buyer_history_and_admin_inbox(): void
+    {
+        $buyer = $this->buyer();
+        $payload = $this->payload();
+        $payload['items'][0]['jumlah'] = '1.25';
+
+        $response = $this->actingAs($buyer, 'sanctum')->postJson('/api/pembeli/pesanan', $payload)->assertCreated();
+        $code = $response->json('data.kode_pesanan');
+
+        $response->assertJsonPath('data.token_akses', null);
+        $this->assertDatabaseHas('detail_pesanan', ['jumlah' => 1.25, 'subtotal' => 150000]);
+        $this->assertDatabaseHas('pesanan', ['kode_pesanan' => $code, 'status_pesanan' => 'menunggu_persetujuan']);
+        $this->getJson('/api/pembeli/pesanan')->assertOk()->assertJsonPath('data.data.0.kode_pesanan', $code);
+        $this->getJson('/api/pesanan/'.$code)->assertOk()->assertJsonPath('data.total', 150000);
+
+        $admin = User::factory()->create();
+        $this->actingAs($admin, 'sanctum')->getJson('/api/pengelolaan/pesanan')
+            ->assertOk()->assertJsonPath('data.data.0.kode_pesanan', $code);
+    }
+
+    public function test_mobile_buyer_reads_and_accepts_latest_admin_offer(): void
+    {
+        $buyer = $this->buyer();
+        $payload = $this->payload();
+        $code = $this->actingAs($buyer, 'sanctum')->postJson('/api/pembeli/pesanan', $payload)
+            ->assertCreated()->json('data.kode_pesanan');
+        $detail = DB::table('detail_pesanan')->first();
+        $admin = User::factory()->create();
+        $this->actingAs($admin, 'sanctum')->postJson('/api/pengelolaan/pesanan/'.$code.'/penawaran', [
+            'biaya_pengiriman' => 10000, 'items' => [['id_detail' => $detail->id_detail, 'harga_satuan' => 110000]],
+        ])->assertOk();
+
+        $this->actingAs($buyer, 'sanctum')->getJson('/api/pembeli/pesanan/'.$code)
+            ->assertOk()->assertJsonPath('data.status_pesanan', 'disetujui')
+            ->assertJsonPath('data.total', 230000)->assertJsonPath('data.versi_penawaran', 1);
+        $this->postJson('/api/pembeli/pesanan/'.$code.'/penawaran', ['keputusan' => 'diterima', 'versi_penawaran' => 1])
+            ->assertOk()->assertJsonPath('data.status_pesanan', 'menunggu_dp');
+
+        $this->assertDatabaseHas('pesanan', ['kode_pesanan' => $code, 'status_penawaran' => 'diterima']);
+        $other = User::where('username', 'pembeli_sari')->firstOrFail();
+        $this->actingAs($other, 'sanctum')->getJson('/api/pembeli/pesanan/'.$code)->assertNotFound();
+    }
+
+    public function test_mobile_order_details_and_actions_return_401_without_login(): void
+    {
+        $this->getJson('/api/pembeli/pesanan/TF-NOT-ACCESSIBLE')->assertUnauthorized();
+        $this->postJson('/api/pembeli/pesanan/TF-NOT-ACCESSIBLE/penawaran', ['keputusan' => 'diterima', 'versi_penawaran' => 1])->assertUnauthorized();
+        $this->postJson('/api/pembeli/pesanan/TF-NOT-ACCESSIBLE/diterima')->assertUnauthorized();
+        $this->postJson('/api/pembeli/pesanan/TF-NOT-ACCESSIBLE/pembayaran')->assertUnauthorized();
+        $this->postJson('/api/pembeli/pesanan/TF-NOT-ACCESSIBLE/status-pembayaran')->assertUnauthorized();
+    }
+
+    public function test_mobile_flat_checkout_uses_customer_profile_and_preserves_coordinates(): void
+    {
+        $buyer = $this->buyer();
+        $payload = $this->payload();
+        $customer = DB::table('pelanggan')->where('id_user', $buyer->id_user)->first();
+
+        $response = $this->actingAs($buyer, 'sanctum')->postJson('/api/pembeli/pesanan', [
+            'id_produk' => $payload['items'][0]['id_produk'], 'qty' => 2,
+            'latitude' => -6.917464, 'longitude' => 107.619123,
+        ]);
+
+        $response->assertCreated();
+        $code = $response->json('data.kode_pesanan');
+        $this->assertDatabaseHas('pesanan', ['kode_pesanan' => $code, 'id_pelanggan' => $customer->id_pelanggan]);
+        $this->assertDatabaseHas('detail_pesanan', ['jumlah' => 2, 'subtotal' => 240000]);
+        $this->getJson('/api/pembeli/pesanan/'.$code)->assertOk()
+            ->assertJsonPath('data.data_pengiriman.nama', $customer->nama)
+            ->assertJsonPath('data.data_pengiriman.latitude', -6.917464)
+            ->assertJsonPath('data.data_pengiriman.longitude', 107.619123);
+    }
+
+    public function test_guest_checkout_defaults_country_and_buyer_type_when_omitted(): void
+    {
+        $payload = $this->payload();
+        unset($payload['negara'], $payload['tipe_pembeli']);
+
+        $response = $this->postJson('/api/pesanan', $payload);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('pelanggan', ['nama' => 'Pembeli Test', 'negara' => 'Indonesia', 'tipe_pembeli' => 'perorangan']);
+        $this->assertDatabaseHas('pesanan', ['kode_pesanan' => $response->json('data.kode_pesanan'), 'total' => 240000]);
+    }
+
     public function test_guest_order_requires_private_token_to_view(): void
     {
         $payload = $this->payload();

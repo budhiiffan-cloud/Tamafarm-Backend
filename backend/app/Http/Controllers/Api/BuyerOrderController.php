@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\FirebaseGateway;
 use App\Services\OrderAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,12 +13,25 @@ use Illuminate\Validation\ValidationException;
 
 class BuyerOrderController extends Controller
 {
-    public function __construct(private OrderAccess $access) {}
+    public function __construct(private OrderAccess $access, private FirebaseGateway $firebase) {}
 
     public function index(Request $request): JsonResponse
     {
+        $filter = $request->validate(['kategori' => 'nullable|in:aktif,selesai,dibatalkan']);
         $customerId = DB::table('pelanggan')->where('id_user', $request->user()->id_user)->value('id_pelanggan');
-        $orders = DB::table('pesanan')->where('id_pelanggan', $customerId)->orderByDesc('id_pesanan')->paginate(20, ['kode_pesanan', 'tanggal', 'status_pesanan', 'status_penawaran', 'total', 'mata_uang']);
+        $query = DB::table('pesanan')->where('id_pelanggan', $customerId);
+        switch ($filter['kategori'] ?? null) {
+            case 'aktif':
+                $query->whereNotIn('status_pesanan', ['lunas', 'ditolak', 'dibatalkan']);
+                break;
+            case 'selesai':
+                $query->where('status_pesanan', 'lunas');
+                break;
+            case 'dibatalkan':
+                $query->whereIn('status_pesanan', ['ditolak', 'dibatalkan']);
+                break;
+        }
+        $orders = $query->orderByDesc('id_pesanan')->paginate(20, ['kode_pesanan', 'tanggal', 'status_pesanan', 'status_penawaran', 'total', 'mata_uang']);
 
         return response()->json(['data' => $orders]);
     }
@@ -40,7 +54,7 @@ class BuyerOrderController extends Controller
 
         // Normalisasi format items (mendukung variasi payload mobile app maupun web)
         $rawItems = $request->input('items');
-        if (!is_array($rawItems) && $request->has('id_produk')) {
+        if (! is_array($rawItems) && $request->has('id_produk')) {
             $rawItems = [[
                 'id_produk' => (int) $request->input('id_produk'),
                 'jumlah' => (float) ($request->input('jumlah') ?: $request->input('qty') ?: 1),
@@ -57,7 +71,7 @@ class BuyerOrderController extends Controller
                     ];
                 }
             }
-            if (!empty($normalized)) {
+            if (! empty($normalized)) {
                 $rawItems = $normalized;
             }
         }
@@ -69,6 +83,8 @@ class BuyerOrderController extends Controller
             'nama' => 'required|string|max:100',
             'no_hp' => 'required|string|max:50',
             'alamat' => 'required|string|max:2000',
+            'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
+            'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
             'negara' => 'nullable|string|max:50',
             'tipe_pembeli' => 'nullable|string|in:perorangan,restoran,luar_negeri',
             'catatan' => 'nullable|string|max:2000',
@@ -77,13 +93,22 @@ class BuyerOrderController extends Controller
             'items.*.jumlah' => 'required|numeric|min:0.01|max:100000',
         ]);
 
-        if (empty($data['negara'])) $data['negara'] = 'Indonesia';
-        if (empty($data['tipe_pembeli'])) $data['tipe_pembeli'] = 'perorangan';
+        if (empty($data['negara'])) {
+            $data['negara'] = 'Indonesia';
+        }
+        if (empty($data['tipe_pembeli'])) {
+            $data['tipe_pembeli'] = 'perorangan';
+        }
 
         $token = Str::random(64);
 
         $code = DB::transaction(function () use ($data, $user, $token): string {
             $profile = array_intersect_key($data, array_flip(['nama', 'no_hp', 'alamat', 'negara', 'tipe_pembeli']));
+            $shipping = $profile;
+            if (isset($data['latitude'], $data['longitude'])) {
+                $shipping['latitude'] = (float) $data['latitude'];
+                $shipping['longitude'] = (float) $data['longitude'];
+            }
             $items = [];
             $total = 0;
             foreach ($data['items'] as $index => $item) {
@@ -112,12 +137,14 @@ class BuyerOrderController extends Controller
             $orderId = DB::table('pesanan')->insertGetId([
                 'kode_pesanan' => $code, 'id_pelanggan' => $customerId, 'tanggal' => now(), 'status_pesanan' => 'menunggu_persetujuan',
                 'mata_uang' => 'IDR', 'total' => $total, 'catatan' => $data['catatan'] ?? null,
-                'data_pengiriman' => json_encode($profile), 'token_akses_hash' => $user ? null : hash('sha256', $token),
+                'data_pengiriman' => json_encode($shipping), 'token_akses_hash' => $user ? null : hash('sha256', $token),
                 'created_at' => now(), 'updated_at' => now(),
             ], 'id_pesanan');
             foreach ($items as $item) {
                 DB::table('detail_pesanan')->insert(array_merge($item, ['id_pesanan' => $orderId, 'created_at' => now(), 'updated_at' => now()]));
             }
+
+            $this->firebase->enqueue($code, false);
 
             return $code;
         });
@@ -149,6 +176,7 @@ class BuyerOrderController extends Controller
                 'status_penawaran' => $data['keputusan'], 'penawaran_dijawab_at' => now(),
                 'status_pesanan' => $data['keputusan'] === 'diterima' ? 'menunggu_dp' : 'ditolak', 'updated_at' => now(),
             ]);
+            $this->firebase->enqueue($code, false);
         });
 
         return $this->show($request, $code);
@@ -163,6 +191,7 @@ class BuyerOrderController extends Controller
             $paid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
             DB::table('pengiriman')->where('id_pesanan', $order->id_pesanan)->update(['status_pengiriman' => 'diterima', 'tanggal_terima' => now()->toDateString(), 'updated_at' => now()]);
             DB::table('pesanan')->where('id_pesanan', $order->id_pesanan)->update(['status_pesanan' => (float) $paid >= (float) $order->total ? 'lunas' : 'menunggu_pelunasan', 'updated_at' => now()]);
+            $this->firebase->enqueue($code, false);
         });
 
         return $this->show($request, $code);

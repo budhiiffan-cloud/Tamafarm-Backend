@@ -2,6 +2,25 @@
 
 return [
 
+    'firebase' => [
+        'enabled' => (bool) env('FIREBASE_ENABLED', false),
+        'project_id' => env('FIREBASE_PROJECT_ID', 'tamafarm-f6191'),
+        'credentials' => env('FIREBASE_CREDENTIALS', storage_path('app/private/firebase-service-account.json')),
+    ],
+
+    'payment_simulation' => (bool) env('PAYMENT_SIMULATION', false),
+
+    'supabase' => [
+        'url' => env('SUPABASE_URL'),
+        'server_key' => env('SUPABASE_SERVER_KEY'),
+        'proof_bucket' => env('SUPABASE_PROOF_BUCKET', 'bukti-pembayaran'),
+    ],
+    'transfer' => [
+        'bank' => env('TRANSFER_BANK'),
+        'account' => env('TRANSFER_ACCOUNT'),
+        'holder' => env('TRANSFER_HOLDER'),
+    ],
+
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'dp_percent' => (int) env('MIDTRANS_DP_PERCENT', 50),
