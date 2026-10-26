@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { homeFor, useAuth } from '../context/AuthContext'
+import { useCart } from '../context/CartContext'
 
 export default function PublicLayout() {
   const { user, logout } = useAuth()
+  const { totalItemsCount } = useCart()
 
   // Jika admin atau pemilik login, langsung alihkan ke panel admin
   if (user?.role === 'admin' || user?.role === 'pemilik') {
@@ -19,6 +21,14 @@ export default function PublicLayout() {
   useEffect(() => {
     if (location.pathname === '/konsultasi') {
       setActiveNav('konsultasi')
+      return
+    }
+    if (location.pathname === '/keranjang') {
+      setActiveNav('keranjang')
+      return
+    }
+    if (location.pathname === '/pesanan') {
+      setActiveNav('pesanan')
       return
     }
     if (location.pathname !== '/') {
@@ -48,35 +58,26 @@ export default function PublicLayout() {
   const goToSection = (sectionId) => {
     setMobileMenuOpen(false)
     if (!sectionId) {
-      setActiveNav('beranda')
-      if (location.pathname === '/') {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        if (window.location.hash) {
-          window.history.pushState(null, '', '/')
-        }
-      } else {
+      if (location.pathname !== '/') {
         navigate('/')
-        setTimeout(() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        }, 50)
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
       }
       return
     }
 
-    setActiveNav(sectionId)
-    if (location.pathname === '/') {
+    if (location.pathname !== '/') {
+      navigate(`/#${sectionId}`)
+    } else {
       const el = document.getElementById(sectionId)
       if (el) {
         el.scrollIntoView({ behavior: 'smooth' })
-        window.history.pushState(null, '', `#${sectionId}`)
       }
-    } else {
-      navigate(`/#${sectionId}`)
     }
   }
 
-  const navButtonClass = (id) => {
-    const isActive = activeNav === id
+  const navButtonClass = (section) => {
+    const isActive = activeNav === section
     return `text-sm transition-all duration-200 cursor-pointer active:scale-95 select-none ${
       isActive
         ? 'text-white font-semibold'
@@ -99,7 +100,7 @@ export default function PublicLayout() {
           </button>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
             <button
               type="button"
               onClick={() => goToSection(null)}
@@ -122,28 +123,41 @@ export default function PublicLayout() {
               Tentang Kami
             </button>
             <Link
-              to="/konsultasi"
+              to={user ? (user.role === 'admin' || user.role === 'pemilik' ? '/panel/konsultasi' : '/konsultasi') : '/login?from=/konsultasi'}
+              state={!user ? { from: '/konsultasi' } : undefined}
               className={navButtonClass('konsultasi')}
             >
               Konsultasi
             </Link>
-          </nav>
-
-          {/* Right Action: Keranjang then Login (on the right of Keranjang) */}
-          <div className="hidden md:flex items-center gap-3">
             <Link
               to="/pesanan"
-              className="inline-flex items-center gap-2 justify-center rounded-lg bg-[#dc4c3e] hover:bg-[#c93f31] active:bg-[#b83325] active:scale-95 px-4 py-2 text-sm font-semibold text-white transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer"
+              className={navButtonClass('pesanan')}
+            >
+              Pesanan Saya
+            </Link>
+          </nav>
+
+          {/* Right Action: Keranjang then Login */}
+          <div className="hidden md:flex items-center gap-3">
+            <Link
+              to="/keranjang"
+              className="inline-flex items-center gap-2 justify-center rounded-lg bg-[#dc4c3e] hover:bg-[#c93f31] active:bg-[#b83325] active:scale-95 px-4 py-2 text-sm font-semibold text-white transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer relative"
+              title="Lihat Keranjang Belanja"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="9" cy="21" r="1" />
                 <circle cx="20" cy="21" r="1" />
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
               </svg>
-              Keranjang
+              <span>Keranjang</span>
+              {totalItemsCount > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white text-[#dc4c3e] text-[11px] font-extrabold px-1.5 shadow-xs">
+                  {totalItemsCount}
+                </span>
+              )}
             </Link>
 
-            {/* Login on the right of Keranjang */}
+            {/* Login / User Info on the right of Keranjang */}
             {!user ? (
               <Link
                 to="/login"
@@ -175,10 +189,20 @@ export default function PublicLayout() {
           {/* Mobile actions */}
           <div className="flex md:hidden items-center gap-2">
             <Link
-              to="/pesanan"
-              className="rounded-lg bg-[#dc4c3e] px-3 py-1.5 text-xs font-semibold text-white active:scale-95 transition-all"
+              to="/keranjang"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#dc4c3e] px-3 py-1.5 text-xs font-semibold text-white active:scale-95 transition-all"
             >
-              Keranjang
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+              <span>Keranjang</span>
+              {totalItemsCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white text-[#dc4c3e] text-[10px] font-bold px-1">
+                  {totalItemsCount}
+                </span>
+              )}
             </Link>
             {!user ? (
               <Link
@@ -232,11 +256,19 @@ export default function PublicLayout() {
               Tentang Kami
             </button>
             <Link
-              to="/konsultasi"
+              to={user ? (user.role === 'admin' || user.role === 'pemilik' ? '/panel/konsultasi' : '/konsultasi') : '/login?from=/konsultasi'}
+              state={!user ? { from: '/konsultasi' } : undefined}
               onClick={() => setMobileMenuOpen(false)}
               className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
             >
               Konsultasi
+            </Link>
+            <Link
+              to="/pesanan"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
+            >
+              Pesanan Saya
             </Link>
             {user ? (
               <div className="pt-2 border-t border-slate-800 flex justify-between items-center text-xs">
@@ -258,15 +290,73 @@ export default function PublicLayout() {
         )}
       </header>
 
-      {/* Main Content */}
+      {/* Main Content Viewport */}
       <main className="flex-1">
         <Outlet />
       </main>
 
-      {/* Simple Footer */}
-      <footer className="border-t border-slate-200/80 bg-white mt-16">
-        <div className="mx-auto max-w-6xl px-6 py-8 flex flex-col sm:flex-row items-center justify-center text-center text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} TAMA FARM. Budidaya & Penjualan Lobster Air Tawar Berkualitas.</p>
+      {/* Footer matching exact mockup */}
+      <footer className="mt-auto border-t border-slate-800 bg-[#0c1929] text-white">
+        <div className="mx-auto max-w-6xl px-6 py-12 sm:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+            {/* Col 1: Brand Info */}
+            <div className="md:col-span-2 space-y-3">
+              <h3 className="text-xl font-extrabold tracking-wider text-white">TAMA FARM</h3>
+              <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed font-normal">
+                Pusat budidaya dan pembibitan lobster air tawar terpercaya. Menyediakan produk lobster konsumsi, bibit indukan unggul, dan paket kemitraan budidaya bergaransi.
+              </p>
+            </div>
+
+            {/* Col 2: Navigasi Cepat */}
+            <div className="space-y-3">
+              <h4 className="text-sm font-bold text-white uppercase tracking-wider">Navigasi</h4>
+              <ul className="space-y-2 text-xs text-slate-400 font-medium">
+                <li>
+                  <button onClick={() => goToSection(null)} className="hover:text-white transition-colors cursor-pointer">
+                    Beranda
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => goToSection('produk')} className="hover:text-white transition-colors cursor-pointer">
+                    Katalog Produk
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => goToSection('tentang')} className="hover:text-white transition-colors cursor-pointer">
+                    Tentang Tama Farm
+                  </button>
+                </li>
+                <li>
+                  <Link to="/keranjang" className="hover:text-white transition-colors">
+                    Keranjang Belanja
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/konsultasi" className="hover:text-white transition-colors">
+                    Konsultasi Budidaya
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Col 3: Hubungi & Lokasi */}
+            <div className="space-y-3">
+              <h4 className="text-sm font-bold text-white uppercase tracking-wider">Kontak & Lokasi</h4>
+              <p className="text-xs text-slate-400 leading-relaxed font-medium">
+                Jl. Tik Nibung 2 No.16, Perak Utara, Kec. Pabean Cantian, Kota Surabaya<br />
+                <span className="block mt-2">WhatsApp: +62 857-5597-1102</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-normal">
+            <p>© {new Date().getFullYear()} TAMA FARM. Seluruh hak cipta dilindungi undang-undang.</p>
+            <div className="flex items-center gap-4">
+              <span>Sistem Budidaya Terstandarisasi</span>
+              <span>·</span>
+              <span>Kualitas Terjamin</span>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

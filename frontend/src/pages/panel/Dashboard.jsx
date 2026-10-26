@@ -23,27 +23,21 @@ export default function Dashboard() {
         if (active) {
           setData({
             ringkasan: {
-              pesanan_baru: 18,
-              menunggu_persetujuan: 7,
-              penawaran_aktif: 12,
-              penjualan_bulan_ini: 'Rp 86,4 jt',
+              pesanan_baru: 0,
+              menunggu_persetujuan: 0,
+              penawaran_aktif: 0,
+              penjualan_bulan_ini: 'Rp 0',
             },
             penjualan_7_hari: [
-              { hari: 'Sen', label: 'Senin', total: 8500000, tinggi_persen: 42 },
-              { hari: 'Sel', label: 'Selasa', total: 12400000, tinggi_persen: 64 },
-              { hari: 'Rab', label: 'Rabu', total: 9800000, tinggi_persen: 52 },
-              { hari: 'Kam', label: 'Kamis', total: 15600000, tinggi_persen: 74 },
-              { hari: 'Jum', label: 'Jumat', total: 14200000, tinggi_persen: 68 },
-              { hari: 'Sab', label: 'Sabtu', total: 19500000, tinggi_persen: 95 },
-              { hari: 'Min', label: 'Minggu', total: 17100000, tinggi_persen: 84 },
+              { hari: 'Sen', label: 'Senin', total: 0, tinggi_persen: 0 },
+              { hari: 'Sel', label: 'Selasa', total: 0, tinggi_persen: 0 },
+              { hari: 'Rab', label: 'Rabu', total: 0, tinggi_persen: 0 },
+              { hari: 'Kam', label: 'Kamis', total: 0, tinggi_persen: 0 },
+              { hari: 'Jum', label: 'Jumat', total: 0, tinggi_persen: 0 },
+              { hari: 'Sab', label: 'Sabtu', total: 0, tinggi_persen: 0 },
+              { hari: 'Min', label: 'Minggu', total: 0, tinggi_persen: 0 },
             ],
-            pesanan_terbaru: [
-              { kode_pesanan: 'ORD-0021', status_text: 'Menunggu', status_color: 'text-[#f59e0b]' },
-              { kode_pesanan: 'ORD-0020', status_text: 'Disetujui', status_color: 'text-[#d97706]' },
-              { kode_pesanan: 'ORD-0019', status_text: 'Penawaran', status_color: 'text-[#10b981]' },
-              { kode_pesanan: 'ORD-0018', status_text: 'Dibayar', status_color: 'text-[#16a34a]' },
-              { kode_pesanan: 'ORD-0017', status_text: 'Dikirim', status_color: 'text-[#0d9488]' },
-            ],
+            pesanan_terbaru: [],
           })
         }
       })
@@ -53,29 +47,15 @@ export default function Dashboard() {
   }, [])
 
   const ringkasan = data?.ringkasan || {
-    pesanan_baru: 18,
-    menunggu_persetujuan: 7,
-    penawaran_aktif: 12,
-    penjualan_bulan_ini: 'Rp 86,4 jt',
+    pesanan_baru: 0,
+    menunggu_persetujuan: 0,
+    penawaran_aktif: 0,
+    penjualan_bulan_ini: 'Rp 0',
   }
 
-  const chartData = data?.penjualan_7_hari || [
-    { hari: 'Sen', label: 'Senin', total: 8500000, tinggi_persen: 42 },
-    { hari: 'Sel', label: 'Selasa', total: 12400000, tinggi_persen: 64 },
-    { hari: 'Rab', label: 'Rabu', total: 9800000, tinggi_persen: 52 },
-    { hari: 'Kam', label: 'Kamis', total: 15600000, tinggi_persen: 74 },
-    { hari: 'Jum', label: 'Jumat', total: 14200000, tinggi_persen: 68 },
-    { hari: 'Sab', label: 'Sabtu', total: 19500000, tinggi_persen: 95 },
-    { hari: 'Min', label: 'Minggu', total: 17100000, tinggi_persen: 84 },
-  ]
-
-  const pesananTerbaru = data?.pesanan_terbaru || [
-    { kode_pesanan: 'ORD-0021', status_text: 'Menunggu', status_color: 'text-[#f59e0b]' },
-    { kode_pesanan: 'ORD-0020', status_text: 'Disetujui', status_color: 'text-[#d97706]' },
-    { kode_pesanan: 'ORD-0019', status_text: 'Penawaran', status_color: 'text-[#10b981]' },
-    { kode_pesanan: 'ORD-0018', status_text: 'Dibayar', status_color: 'text-[#16a34a]' },
-    { kode_pesanan: 'ORD-0017', status_text: 'Dikirim', status_color: 'text-[#0d9488]' },
-  ]
+  const chartData = data?.penjualan_7_hari || []
+  const pesananTerbaru = data?.pesanan_terbaru || []
+  const totalChartSales = chartData.reduce((acc, curr) => acc + (curr.total || 0), 0)
 
   return (
     <div className="space-y-7 pb-8">
@@ -149,21 +129,26 @@ export default function Dashboard() {
         {/* Left Column: Penjualan 7 Hari Terakhir */}
         <div className="rounded-2xl border border-slate-100 bg-white p-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)] lg:col-span-8 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Penjualan 7 Hari Terakhir
-            </h2>
-            {hoveredBar !== null && (
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                Penjualan 7 Hari Terakhir
+              </h2>
+              {totalChartSales === 0 && (
+                <p className="text-xs text-slate-400 mt-0.5">Belum ada transaksi dalam 7 hari terakhir</p>
+              )}
+            </div>
+            {hoveredBar !== null && chartData[hoveredBar] && (
               <span className="text-xs font-semibold text-[#dc4c3e]">
                 {chartData[hoveredBar].label}: {rupiah(chartData[hoveredBar].total)}
               </span>
             )}
           </div>
 
-          {/* Bar Chart matching mockup proportions */}
+          {/* Bar Chart */}
           <div className="mt-6 flex h-72 sm:h-80 items-end justify-between px-2 sm:px-6">
             {chartData.map((bar, idx) => (
               <div
-                key={bar.hari}
+                key={bar.hari + idx}
                 className="flex flex-1 flex-col items-center justify-end h-full px-1.5 sm:px-3"
                 onMouseEnter={() => setHoveredBar(idx)}
                 onMouseLeave={() => setHoveredBar(null)}
@@ -178,12 +163,20 @@ export default function Dashboard() {
                   )}
 
                   {/* Rounded capsule bar matching the mockup */}
-                  <div
-                    style={{ height: `${bar.tinggi_persen}%` }}
-                    className={`w-full rounded-xl sm:rounded-2xl bg-[#dc4c3e] transition-all duration-300 ${
-                      hoveredBar === idx ? 'brightness-110 shadow-md scale-y-[1.02]' : ''
-                    }`}
-                  />
+                  {bar.tinggi_persen > 0 ? (
+                    <div
+                      style={{ height: `${bar.tinggi_persen}%` }}
+                      className={`w-full rounded-xl sm:rounded-2xl bg-[#dc4c3e] transition-all duration-300 ${
+                        hoveredBar === idx ? 'brightness-110 shadow-md scale-y-[1.02]' : ''
+                      }`}
+                    />
+                  ) : (
+                    <div
+                      className={`w-full h-2 rounded-full transition-all duration-300 ${
+                        hoveredBar === idx ? 'bg-slate-300' : 'bg-slate-100'
+                      }`}
+                    />
+                  )}
                 </div>
 
                 {/* Day label */}
@@ -210,30 +203,33 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            {/* List with generous spacing matching mockup */}
+            {/* List with generous spacing */}
             <div className="space-y-6">
-              {pesananTerbaru.map((order) => {
-                let colorClass = 'text-[#f59e0b]'
-                if (order.status_text === 'Disetujui') colorClass = 'text-[#d97706]'
-                if (order.status_text === 'Penawaran') colorClass = 'text-[#10b981]'
-                if (order.status_text === 'Dibayar') colorClass = 'text-[#16a34a]'
-                if (order.status_text === 'Dikirim') colorClass = 'text-[#0d9488]'
+              {pesananTerbaru.length === 0 ? (
+                <div className="py-12 text-center">
+                  <p className="text-sm font-medium text-slate-400">Belum ada pesanan terbaru</p>
+                  <p className="text-xs text-slate-400 mt-1">Transaksi yang masuk akan otomatis tampil di sini</p>
+                </div>
+              ) : (
+                pesananTerbaru.map((order) => {
+                  let colorClass = order.status_color || 'text-[#f59e0b]'
 
-                return (
-                  <div
-                    key={order.kode_pesanan}
-                    onClick={() => navigate('/panel/pesanan')}
-                    className="flex items-center justify-between py-1 cursor-pointer group transition-all"
-                  >
-                    <span className="text-sm font-semibold text-slate-800 group-hover:text-[#dc4c3e] transition-colors">
-                      {order.kode_pesanan}
-                    </span>
-                    <span className={`text-sm font-medium ${colorClass}`}>
-                      {order.status_text}
-                    </span>
-                  </div>
-                )
-              })}
+                  return (
+                    <div
+                      key={order.kode_pesanan}
+                      onClick={() => navigate('/panel/pesanan')}
+                      className="flex items-center justify-between py-1 cursor-pointer group transition-all"
+                    >
+                      <span className="text-sm font-semibold text-slate-800 group-hover:text-[#dc4c3e] transition-colors font-mono">
+                        {order.kode_pesanan}
+                      </span>
+                      <span className={`text-sm font-medium ${colorClass}`}>
+                        {order.status_text}
+                      </span>
+                    </div>
+                  )
+                })
+              )}
             </div>
           </div>
 

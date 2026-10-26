@@ -5,14 +5,15 @@ import { homeFor, useAuth } from './context/AuthContext'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import ProductDetail from './pages/ProductDetail'
-import Akun from './pages/panel/Akun'
-import Kategori from './pages/panel/Kategori'
-import PanelLayout from './pages/panel/PanelLayout'
-import Produk from './pages/panel/Produk'
+import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
 import BuyerOrders from './pages/BuyerOrders'
 import BuyerOrderDetail from './pages/BuyerOrderDetail'
 import Consultation from './pages/Consultation'
+import Akun from './pages/panel/Akun'
+import Kategori from './pages/panel/Kategori'
+import PanelLayout from './pages/panel/PanelLayout'
+import Produk from './pages/panel/Produk'
 import Pesanan from './pages/panel/Pesanan'
 import Konsultasi from './pages/panel/Konsultasi'
 import Dashboard from './pages/panel/Dashboard'
@@ -30,6 +31,8 @@ export default function App() {
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/produk/:id" element={<ProductDetail />} />
+        <Route path="/keranjang" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
         <Route path="/checkout/:id" element={<Checkout />} />
         <Route path="/pesanan" element={<BuyerOrders />} />
         <Route path="/pesanan/:code" element={<BuyerOrderDetail />} />

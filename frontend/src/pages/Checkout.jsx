@@ -1,18 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/CartContext'
 import { api } from '../lib/api'
 import { useFetch } from '../lib/useFetch'
-import { rupiah, qty } from '../lib/format'
+import { rupiah, qty, getGambarUrl } from '../lib/format'
 import { rememberOrder } from '../lib/orders'
 
 export default function Checkout() {
-  const { id } = useParams()
+  const { id } = useParams() // undefined jika checkout dari keranjang
   const [searchParams] = useSearchParams()
   const initialQty = Math.max(1, Number(searchParams.get('qty') || 1))
 
   const { user } = useAuth()
-  const { data: product, loading, error } = useFetch(`/produk/${id}`)
+  const { items: cartItems, clearCart, totalPrice: cartTotalPrice } = useCart()
+  const isDirectCheckout = Boolean(id)
+
+  const { data: directProduct, loading: productLoading, error: productError } = useFetch(
+    isDirectCheckout ? `/produk/${id}` : null
+  )
+
   const [form, setForm] = useState({
     nama: '',
     no_hp: '',
@@ -50,28 +57,72 @@ export default function Checkout() {
     }
   }, [user])
 
-  if (loading) {
+  // Validasi item yang dicheckout
+  if (!isDirectCheckout && cartItems.length === 0) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
+        <h2 className="text-xl font-bold text-slate-900 mb-2">Keranjang Belanja Kosong</h2>
+        <p className="text-sm text-slate-500 mb-6">Pilih produk terlebih dahulu untuk melakukan checkout pesanan.</p>
+        <Link
+          to="/#produk"
+          className="inline-flex items-center justify-center rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-6 py-2.5 text-xs font-semibold text-white shadow-xs"
+        >
+          Lihat Katalog Produk
+        </Link>
+      </div>
+    )
+  }
+
+  if (isDirectCheckout && productLoading) {
     return <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-slate-500">Memuat data produk...</div>
   }
 
-  if (error || !product) {
-    return <div className="mx-auto max-w-4xl px-4 py-16 text-center text-red-500">{error || 'Produk tidak ditemukan.'}</div>
+  if (isDirectCheckout && (productError || !directProduct)) {
+    return <div className="mx-auto max-w-4xl px-4 py-16 text-center text-red-500">{productError || 'Produk tidak ditemukan.'}</div>
   }
 
   const change = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
-  const subtotal = Number(product.harga) * Number(form.jumlah || 1)
+  const checkoutItems = isDirectCheckout
+    ? [
+        {
+          id_produk: Number(directProduct.id_produk),
+          nama_produk: directProduct.nama_produk,
+          satuan: directProduct.satuan,
+          ukuran: directProduct.ukuran,
+          harga: Number(directProduct.harga),
+          jumlah: Math.max(1, Number(form.jumlah || 1)),
+          gambar_url: directProduct.gambar_url,
+        },
+      ]
+    : cartItems.map((item) => ({
+        ...item,
+        jumlah: Number(item.jumlah || 1),
+      }))
+
+  const totalCalculated = checkoutItems.reduce((acc, curr) => acc + curr.harga * curr.jumlah, 0)
 
   async function submit(e) {
     e.preventDefault()
     setBusy(true)
     setMessage('')
+
     try {
       const { jumlah, ...profile } = form
+      const payloadItems = checkoutItems.map((it) => ({
+        id_produk: it.id_produk,
+        jumlah: it.jumlah,
+      }))
+
       const result = await api.post('/pesanan', {
         ...profile,
-        items: [{ id_produk: Number(id), jumlah: Number(jumlah) }],
+        items: payloadItems,
       })
+
+      if (!isDirectCheckout) {
+        clearCart()
+      }
+
       rememberOrder(result.data.kode_pesanan, result.data.token_akses)
       navigate(`/pesanan/${result.data.kode_pesanan}`)
     } catch (err) {
@@ -87,7 +138,11 @@ export default function Checkout() {
       <div className="mb-6 flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/" className="hover:text-slate-700">Beranda</Link>
         <span>/</span>
-        <Link to={`/produk/${id}`} className="hover:text-slate-700">{product.nama_produk}</Link>
+        {!isDirectCheckout ? (
+          <Link to="/keranjang" className="hover:text-slate-700">Keranjang</Link>
+        ) : (
+          <Link to={`/produk/${id}`} className="hover:text-slate-700">{directProduct.nama_produk}</Link>
+        )}
         <span>/</span>
         <span className="text-slate-800 font-semibold">Checkout Pesanan</span>
       </div>
@@ -97,7 +152,7 @@ export default function Checkout() {
           Formulir Pemesanan
         </h1>
         <p className="mt-1 text-sm text-slate-500 font-normal">
-          Lengkapi data penerima dan alamat pengiriman. Admin akan memeriksa stok dan mengirimkan penawaran transaksi.
+          Lengkapi data penerima dan alamat pengiriman. Admin akan memeriksa stok dan mengirimkan penawaran transaksi resmi.
         </p>
       </div>
 
@@ -138,7 +193,7 @@ export default function Checkout() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Tipe Pembeli</label>
               <select
@@ -189,20 +244,48 @@ export default function Checkout() {
 
         {/* Right: Order Summary */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-100 p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.02)] space-y-5">
-          <h2 className="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
-            Ringkasan Pesanan
-          </h2>
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+            <h2 className="text-base font-bold text-slate-900">
+              Ringkasan Pesanan ({checkoutItems.length} produk)
+            </h2>
+            {!isDirectCheckout && (
+              <Link to="/keranjang" className="text-xs font-semibold text-[#dc4c3e] hover:underline">
+                Ubah Keranjang
+              </Link>
+            )}
+          </div>
 
-          <div className="rounded-xl bg-slate-50 p-4 space-y-2">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="font-bold text-slate-900 text-sm">{product.nama_produk}</p>
-                <p className="text-xs text-slate-500 mt-0.5">{product.ukuran || 'Ukuran Standar'}</p>
-              </div>
-              <p className="font-bold text-slate-900 text-sm">{rupiah(product.harga)}/{product.satuan}</p>
-            </div>
+          {/* List Item Dipesan */}
+          <div className="space-y-3 max-h-72 overflow-y-auto pr-1 divide-y divide-slate-100">
+            {checkoutItems.map((item) => {
+              const itemSubtotal = item.harga * item.jumlah
+              const imgSrc = getGambarUrl(item.gambar_url)
 
-            <div className="pt-2 flex items-center justify-between text-xs text-slate-600 border-t border-slate-200/70">
+              return (
+                <div key={item.id_produk} className="pt-3 first:pt-0 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-12 rounded-lg bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-xs text-slate-400">
+                      {imgSrc ? (
+                        <img src={imgSrc} alt={item.nama_produk} className="h-full w-full object-cover" />
+                      ) : (
+                        <span>🦞</span>
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-bold text-slate-900">{item.nama_produk}</p>
+                      <p className="text-slate-500 mt-0.5">
+                        {item.jumlah} {item.satuan} × {rupiah(item.harga)}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-bold text-slate-900">{rupiah(itemSubtotal)}</span>
+                </div>
+              )
+            })}
+          </div>
+
+          {isDirectCheckout && (
+            <div className="pt-2 flex items-center justify-between text-xs text-slate-600 border-t border-slate-100">
               <label>Kuantiti yang dipesan:</label>
               <input
                 type="number"
@@ -213,25 +296,25 @@ export default function Checkout() {
                 className="w-20 rounded-lg border border-slate-300 px-2.5 py-1 text-center font-bold text-sm bg-white"
               />
             </div>
-          </div>
+          )}
 
-          <div className="space-y-2 text-xs text-slate-600">
+          <div className="space-y-2 text-xs text-slate-600 pt-3 border-t border-slate-100">
             <div className="flex justify-between">
               <span>Subtotal Produk</span>
-              <span className="font-semibold text-slate-800">{rupiah(subtotal)}</span>
+              <span className="font-semibold text-slate-800">{rupiah(totalCalculated)}</span>
             </div>
             <div className="flex justify-between">
               <span>Biaya Pengiriman</span>
               <span className="text-slate-500 italic">Dihitung pada Penawaran</span>
             </div>
             <div className="pt-3 border-t border-slate-100 flex justify-between text-sm font-bold text-slate-900">
-              <span>Total Awal</span>
-              <span className="text-[#dc4c3e] text-base">{rupiah(subtotal)}</span>
+              <span>Total Estimasi Awal</span>
+              <span className="text-[#dc4c3e] text-base">{rupiah(totalCalculated)}</span>
             </div>
           </div>
 
           <div className="rounded-xl bg-amber-50 p-3.5 border border-amber-100 text-[11px] text-amber-800 leading-relaxed">
-            💡 <strong>Alur Transaksi (Sesuai Product Backlog)</strong>: Setelah Anda mengajukan pesanan, Admin Tama Farm akan memeriksa stok dan memberikan rincian penawaran harga & ongkos kirim. Anda dapat menyetujui penawaran sebelum melakukan pembayaran online Midtrans.
+            💡 <strong>Alur Transaksi</strong>: Setelah pesanan diajukan, Admin akan memeriksa ketersediaan stok fisik dan mengonfirmasi ongkos kirim resmi. Anda dapat menyetujui penawaran sebelum melakukan pembayaran DP via Midtrans.
           </div>
 
           <button
@@ -239,7 +322,7 @@ export default function Checkout() {
             disabled={busy}
             className="w-full rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] py-3 text-sm font-semibold text-white shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {busy ? 'Mengajukan Pesanan...' : 'Ajukan Pesanan'}
+            {busy ? 'Mengajukan Pesanan...' : `Ajukan Pesanan (${checkoutItems.length} Produk)`}
           </button>
         </div>
       </form>

@@ -13,8 +13,11 @@ class AuthController extends Controller
     {
         $data = $request->validate(['username'=>'required|string','password'=>'required']);
         $user = User::where('username', $data['username'])->first();
-        if (!$user || !Hash::check($data['password'], $user->password)) {
-            return response()->json(['success'=>false,'message'=>'Username atau password salah'], 401);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Username tidak terdaftar'], 401);
+        }
+        if (!Hash::check($data['password'], $user->password)) {
+            return response()->json(['success' => false, 'message' => 'Password salah'], 401);
         }
         return response()->json(['success'=>true,'message'=>'Login berhasil','data'=>[
             'token' => $user->createToken('auth')->plainTextToken,
@@ -101,5 +104,52 @@ class AuthController extends Controller
             ->delete();
 
         return response()->json(['success' => true, 'message' => 'Password diperbarui']);
+    }
+
+    public function lupaPassword(Request $request)
+    {
+        $data = $request->validate([
+            'username'      => 'required|string',
+            'no_hp'         => 'nullable|string',
+            'password_baru' => 'required|string|min:6',
+        ], [
+            'username.required'      => 'Username wajib diisi.',
+            'password_baru.required' => 'Password baru wajib diisi.',
+            'password_baru.min'      => 'Password baru minimal 6 karakter.',
+        ]);
+
+        $user = User::where('username', $data['username'])->first();
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Username tidak terdaftar.',
+            ], 404);
+        }
+
+        // Verifikasi no_hp jika pelanggan
+        if ($user->role === 'pelanggan') {
+            $pelanggan = \Illuminate\Support\Facades\DB::table('pelanggan')->where('id_user', $user->id_user)->first();
+            if ($pelanggan && !empty($pelanggan->no_hp) && $pelanggan->no_hp !== '-') {
+                $inputHp = preg_replace('/[^0-9]/', '', $data['no_hp'] ?? '');
+                $storedHp = preg_replace('/[^0-9]/', '', $pelanggan->no_hp);
+
+                if (empty($inputHp) || (substr($inputHp, -7) !== substr($storedHp, -7))) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Nomor WhatsApp / HP tidak cocok dengan data akun terdaftar.',
+                    ], 422);
+                }
+            }
+        }
+
+        $user->update(['password' => $data['password_baru']]);
+
+        // Hapus token lama agar harus login ulang dengan sandi baru
+        $user->tokens()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kata sandi berhasil diubah! Silakan masuk dengan kata sandi baru Anda.',
+        ]);
     }
 }

@@ -8,7 +8,7 @@ export default function Consultation() {
   const location = useLocation()
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+    return <Navigate to={`/login?from=${encodeURIComponent(location.pathname)}`} state={{ from: location.pathname }} replace />
   }
 
   const [session, setSession] = useState(null)

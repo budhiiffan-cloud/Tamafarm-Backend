@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ProdukLobster;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProdukController extends Controller
@@ -22,7 +23,9 @@ class ProdukController extends Controller
             'stok'            => 'required|numeric|min:0',
             'moq_restoran'    => 'required_if:satuan,kg|nullable|numeric|min:1',
             'moq_luar_negeri' => 'required_if:satuan,kg|nullable|numeric|min:1',
-            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',        ];
+            'gambar'          => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+            'hapus_foto'      => 'nullable|boolean',
+        ];
     }
 
     public function index()
@@ -52,6 +55,8 @@ class ProdukController extends Controller
         }
         if ($request->hasFile('gambar')) {
             $data['gambar'] = $request->file('gambar')->store('produk', 'public');
+        } else {
+            $data['gambar'] = null;
         }
 
         return response()->json([
@@ -69,7 +74,12 @@ class ProdukController extends Controller
             $data['moq_luar_negeri'] = null;
             $data['harga_usd'] = null;
         }
-        if ($request->hasFile('gambar')) {
+        if ($request->boolean('hapus_foto')) {
+            if ($produk->gambar) {
+                Storage::disk('public')->delete($produk->gambar);
+            }
+            $data['gambar'] = null;
+        } elseif ($request->hasFile('gambar')) {
             if ($produk->gambar) {
                 Storage::disk('public')->delete($produk->gambar);
             }
@@ -89,12 +99,27 @@ class ProdukController extends Controller
 
     public function destroy(ProdukLobster $produk)
     {
-        if ($produk->gambar) {
-            Storage::disk('public')->delete($produk->gambar);
+        try {
+            DB::transaction(function () use ($produk) {
+                if ($produk->gambar) {
+                    Storage::disk('public')->delete($produk->gambar);
+                }
+
+                // Jika produk ini pernah dipesan, set id_produk menjadi null di detail_pesanan
+                // agar riwayat transaksi tetap terjaga tanpa terhalang foreign key constraint
+                DB::table('detail_pesanan')
+                    ->where('id_produk', $produk->id_produk)
+                    ->update(['id_produk' => null]);
+
+                $produk->delete();
+            });
+
+            return response()->json(['success' => true, 'message' => 'Produk dihapus']);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus produk: ' . $e->getMessage(),
+            ], 422);
         }
-
-        $produk->delete();
-
-        return response()->json(['success' => true, 'message' => 'Produk dihapus']);
     }
 }

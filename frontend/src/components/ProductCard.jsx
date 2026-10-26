@@ -1,9 +1,19 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { dollar, qty, rupiah } from '../lib/format'
+import { dollar, qty, rupiah, getGambarUrl } from '../lib/format'
 
 export function ProductImage({ produk, className = '' }) {
-  return produk.gambar_url ? (
-    <img src={produk.gambar_url} alt={produk.nama_produk} loading="lazy" className={`object-cover ${className}`} />
+  const [hasError, setHasError] = useState(false)
+  const imageUrl = getGambarUrl(produk?.gambar_url)
+
+  return imageUrl && !hasError ? (
+    <img
+      src={imageUrl}
+      alt={produk.nama_produk}
+      loading="lazy"
+      onError={() => setHasError(true)}
+      className={`object-cover ${className}`}
+    />
   ) : (
     <div className={`flex items-center justify-center bg-sand text-sm text-tank/50 ${className}`}>
       Belum ada foto

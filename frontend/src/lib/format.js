@@ -9,3 +9,8 @@ export const qty = (n) => num.format(Number(n) || 0)
 export const WHATSAPP = (import.meta.env.VITE_WHATSAPP || '').replace(/\D/g, '')
 export const waLink = (text) =>
   WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}` : null
+
+export const getGambarUrl = (url) => {
+  if (!url || typeof url !== 'string') return null
+  return url.replace(/^https?:\/\/(localhost|127\.0\.0\.1):8000/, '')
+}

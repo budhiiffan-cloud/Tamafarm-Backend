@@ -23,6 +23,14 @@ class ProdukLobster extends Model
 
     public function getGambarUrlAttribute()
     {
-        return $this->gambar ? asset('storage/' . $this->gambar) : null;
+        if (! $this->gambar) {
+            return null;
+        }
+
+        if (str_starts_with($this->gambar, 'http://') || str_starts_with($this->gambar, 'https://')) {
+            return $this->gambar;
+        }
+
+        return asset('storage/' . $this->gambar);
     }
 }

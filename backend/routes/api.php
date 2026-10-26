@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 // Publik
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:60,1');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:60,1');
+Route::post('/lupa-password', [AuthController::class, 'lupaPassword'])->middleware('throttle:30,1');
 Route::get('/produk', [ProdukController::class, 'index']);
 Route::get('/produk/{produk}', [ProdukController::class, 'show']);
 Route::post('/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:10,1');

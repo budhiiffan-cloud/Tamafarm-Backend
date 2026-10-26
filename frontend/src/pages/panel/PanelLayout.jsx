@@ -35,9 +35,9 @@ export default function PanelLayout() {
         ]
 
   return (
-    <div className="min-h-screen bg-[#f6f8fb] lg:flex antialiased selection:bg-slate-800 selection:text-white">
+    <div className="min-h-screen bg-[#f6f8fb] print:bg-white lg:flex antialiased selection:bg-slate-800 selection:text-white">
       {/* Mobile Topbar */}
-      <div className="flex items-center justify-between border-b border-slate-800 bg-[#0c1929] px-6 py-4 lg:hidden">
+      <div className="flex items-center justify-between border-b border-slate-800 bg-[#0c1929] px-6 py-4 lg:hidden print:hidden">
         <div>
           <h1 className="text-lg font-bold tracking-wider text-white">TAMA FARM</h1>
           <p className="text-xs text-slate-400 capitalize">{user?.role === 'pemilik' ? 'Pemilik' : 'Admin'}</p>
@@ -55,7 +55,7 @@ export default function PanelLayout() {
 
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden print:hidden"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
@@ -63,7 +63,7 @@ export default function PanelLayout() {
 
       {/* Sidebar Layout Matching Exact Mockup */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#0c1929] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#0c1929] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 print:hidden ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -119,8 +119,8 @@ export default function PanelLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-10 lg:px-12 overflow-y-auto">
-        <div className="mx-auto max-w-[1360px]">
+      <main className="min-w-0 flex-1 px-5 py-8 sm:px-10 lg:px-12 overflow-y-auto print:p-0 print:m-0 print:overflow-visible">
+        <div className="mx-auto max-w-[1360px] print:max-w-none print:w-full">
           <Outlet />
         </div>
       </main>
@@ -128,11 +128,14 @@ export default function PanelLayout() {
   )
 }
 
-export function PageHeader({ title, action }) {
+export function PageHeader({ title, subtitle, action }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{title}</h1>
-      {action}
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-slate-500 font-normal">{subtitle}</p>}
+      </div>
+      {action && <div className="flex items-center gap-2">{action}</div>}
     </div>
   )
 }

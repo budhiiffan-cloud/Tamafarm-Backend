@@ -11,35 +11,33 @@ class DashboardController extends Controller
 {
     public function index(): JsonResponse
     {
-        // 1. Pesanan Baru (total pesanan baru bulan ini / belum selesai)
+        // 1. Pesanan Baru (total pesanan yang masih aktif / baru masuk)
         $pesananBaru = DB::table('pesanan')
-            ->whereIn('status_pesanan', ['menunggu_persetujuan', 'disetujui', 'menunggu_dp', 'dp_dibayar'])
+            ->whereIn('status_pesanan', ['menunggu_persetujuan', 'disetujui', 'menunggu_dp', 'dp_dibayar', 'diproses'])
             ->count();
-        if ($pesananBaru === 0) {
-            $pesananBaru = DB::table('pesanan')->count();
-        }
 
         // 2. Menunggu Persetujuan
         $menungguPersetujuan = DB::table('pesanan')
             ->where('status_pesanan', 'menunggu_persetujuan')
             ->count();
 
-        // 3. Penawaran Aktif (status penawaran menunggu atau pesanan disetujui tanpa penolakan)
+        // 3. Penawaran Aktif (status penawaran menunggu dari pembeli)
         $penawaranAktif = DB::table('pesanan')
             ->where('status_penawaran', 'menunggu')
             ->count();
-        if ($penawaranAktif === 0) {
-            $penawaranAktif = DB::table('pesanan')
-                ->where('status_pesanan', 'disetujui')
-                ->count();
-        }
 
-        // 4. Penjualan Bulan Ini
+        // 4. Penjualan Bulan Ini (total transaksi yang sah/berlangsung bulan ini)
+        $now = Carbon::now();
         $penjualanBulanIni = (float) DB::table('pesanan')
-            ->whereIn('status_pesanan', ['dp_dibayar', 'diproses', 'dikirim', 'diterima', 'lunas', 'disetujui'])
+            ->whereYear('tanggal', $now->year)
+            ->whereMonth('tanggal', $now->month)
+            ->whereNotIn('status_pesanan', ['dibatalkan', 'ditolak'])
             ->sum('total');
 
         $formatJt = function (float $amount): string {
+            if ($amount <= 0) {
+                return 'Rp 0';
+            }
             if ($amount >= 1000000000) {
                 return 'Rp ' . number_format($amount / 1000000000, 1, ',', '.') . ' M';
             }
@@ -49,57 +47,78 @@ class DashboardController extends Controller
             return 'Rp ' . number_format($amount, 0, ',', '.');
         };
 
-        // 5. Penjualan 7 Hari Terakhir (Senin - Minggu / 7 hari terakhir)
-        $daysMap = [
-            1 => 'Sen',
-            2 => 'Sel',
-            3 => 'Rab',
-            4 => 'Kam',
-            5 => 'Jum',
-            6 => 'Sab',
-            7 => 'Min',
-        ];
+        // 5. Penjualan 7 Hari Terakhir (Dihitung riil dari database per hari)
+        $penjualan7Hari = [];
+        $maxDaily = 0;
 
-        // Default 7 days representation matching the chart
-        $penjualan7Hari = [
-            ['hari' => 'Sen', 'label' => 'Senin', 'total' => 8500000, 'tinggi_persen' => 45],
-            ['hari' => 'Sel', 'label' => 'Selasa', 'total' => 12400000, 'tinggi_persen' => 65],
-            ['hari' => 'Rab', 'label' => 'Rabu', 'total' => 9800000, 'tinggi_persen' => 52],
-            ['hari' => 'Kam', 'label' => 'Kamis', 'total' => 15600000, 'tinggi_persen' => 78],
-            ['hari' => 'Jum', 'label' => 'Jumat', 'total' => 14200000, 'tinggi_persen' => 70],
-            ['hari' => 'Sab', 'label' => 'Sabtu', 'total' => 19500000, 'tinggi_persen' => 95],
-            ['hari' => 'Min', 'label' => 'Minggu', 'total' => 17100000, 'tinggi_persen' => 85],
-        ];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = Carbon::now()->subDays($i);
+            $dateStr = $date->toDateString();
 
-        // 6. Pesanan Terbaru
+            $dayTotal = (float) DB::table('pesanan')
+                ->whereDate('tanggal', $dateStr)
+                ->whereNotIn('status_pesanan', ['dibatalkan', 'ditolak'])
+                ->sum('total');
+
+            if ($dayTotal > $maxDaily) {
+                $maxDaily = $dayTotal;
+            }
+
+            $dayOfWeek = $date->dayOfWeek; // 0 = Min, 1 = Sen, ...
+            $dayShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][$dayOfWeek];
+            $dayLong = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][$dayOfWeek];
+
+            $penjualan7Hari[] = [
+                'hari' => $dayShort,
+                'label' => $dayLong . ' (' . $date->format('d/m') . ')',
+                'date' => $dateStr,
+                'total' => $dayTotal,
+                'tinggi_persen' => 0,
+            ];
+        }
+
+        // Hitung proporsi persentase tinggi bar grafik
+        foreach ($penjualan7Hari as &$day) {
+            if ($maxDaily > 0 && $day['total'] > 0) {
+                $day['tinggi_persen'] = max(10, (int) round(($day['total'] / $maxDaily) * 100));
+            } else {
+                $day['tinggi_persen'] = 0;
+            }
+        }
+        unset($day);
+
+        // 6. Pesanan Terbaru (Riil dari database)
         $rawPesanan = DB::table('pesanan')
-            ->orderByDesc('kode_pesanan')
+            ->orderByDesc('id_pesanan')
             ->limit(5)
             ->get();
 
         $pesananTerbaru = [];
         foreach ($rawPesanan as $p) {
             $statusText = 'Menunggu';
-            $statusColor = 'text-amber-500';
+            $statusColor = 'text-[#f59e0b]';
 
             if ($p->status_pesanan === 'menunggu_persetujuan') {
                 $statusText = 'Menunggu';
-                $statusColor = 'text-amber-500';
+                $statusColor = 'text-[#f59e0b]';
             } elseif ($p->status_pesanan === 'disetujui' && $p->status_penawaran === 'menunggu') {
                 $statusText = 'Penawaran';
-                $statusColor = 'text-emerald-500';
+                $statusColor = 'text-[#10b981]';
             } elseif ($p->status_pesanan === 'disetujui') {
                 $statusText = 'Disetujui';
-                $statusColor = 'text-amber-600';
+                $statusColor = 'text-[#d97706]';
             } elseif (in_array($p->status_pesanan, ['dp_dibayar', 'lunas'], true)) {
                 $statusText = 'Dibayar';
-                $statusColor = 'text-green-600';
+                $statusColor = 'text-[#16a34a]';
             } elseif ($p->status_pesanan === 'dikirim') {
                 $statusText = 'Dikirim';
-                $statusColor = 'text-teal-600';
-            } elseif ($p->status_pesanan === 'ditolak') {
-                $statusText = 'Ditolak';
-                $statusColor = 'text-red-500';
+                $statusColor = 'text-[#0d9488]';
+            } elseif ($p->status_pesanan === 'diterima') {
+                $statusText = 'Selesai';
+                $statusColor = 'text-[#10b981]';
+            } elseif (in_array($p->status_pesanan, ['ditolak', 'dibatalkan'], true)) {
+                $statusText = 'Dibatalkan';
+                $statusColor = 'text-[#ef4444]';
             }
 
             $pesananTerbaru[] = [
@@ -113,26 +132,15 @@ class DashboardController extends Controller
             ];
         }
 
-        // Jika data pesanan di DB kurang dari 5, fallback ke data mockup persis di foto
-        if (count($pesananTerbaru) === 0) {
-            $pesananTerbaru = [
-                ['kode_pesanan' => 'ORD-0021', 'status_text' => 'Menunggu', 'status_color' => 'text-amber-500', 'total' => 2400000, 'status_pesanan' => 'menunggu_persetujuan'],
-                ['kode_pesanan' => 'ORD-0020', 'status_text' => 'Disetujui', 'status_color' => 'text-amber-600', 'total' => 5500000, 'status_pesanan' => 'disetujui'],
-                ['kode_pesanan' => 'ORD-0019', 'status_text' => 'Penawaran', 'status_color' => 'text-emerald-500', 'total' => 7800000, 'status_pesanan' => 'disetujui', 'status_penawaran' => 'menunggu'],
-                ['kode_pesanan' => 'ORD-0018', 'status_text' => 'Dibayar', 'status_color' => 'text-green-600', 'total' => 12000000, 'status_pesanan' => 'dp_dibayar'],
-                ['kode_pesanan' => 'ORD-0017', 'status_text' => 'Dikirim', 'status_color' => 'text-teal-600', 'total' => 18500000, 'status_pesanan' => 'dikirim'],
-            ];
-        }
-
         return response()->json([
             'status' => 'success',
             'data' => [
                 'ringkasan' => [
-                    'pesanan_baru' => $pesananBaru > 0 ? $pesananBaru : 18,
-                    'menunggu_persetujuan' => $menungguPersetujuan > 0 ? $menungguPersetujuan : 7,
-                    'penawaran_aktif' => $penawaranAktif > 0 ? $penawaranAktif : 12,
-                    'penjualan_bulan_ini_raw' => $penjualanBulanIni > 0 ? $penjualanBulanIni : 86400000,
-                    'penjualan_bulan_ini' => $penjualanBulanIni > 0 ? $formatJt($penjualanBulanIni) : 'Rp 86,4 jt',
+                    'pesanan_baru' => $pesananBaru,
+                    'menunggu_persetujuan' => $menungguPersetujuan,
+                    'penawaran_aktif' => $penawaranAktif,
+                    'penjualan_bulan_ini_raw' => $penjualanBulanIni,
+                    'penjualan_bulan_ini' => $formatJt($penjualanBulanIni),
                 ],
                 'penjualan_7_hari' => $penjualan7Hari,
                 'pesanan_terbaru' => $pesananTerbaru,

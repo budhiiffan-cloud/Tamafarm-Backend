@@ -3,6 +3,7 @@ import { api } from '../../lib/api'
 import { rupiah, qty } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { useFetch } from '../../lib/useFetch'
+import { PageHeader } from './PanelLayout'
 
 export default function Pesanan() {
   const [page, setPage] = useState(1)
@@ -13,6 +14,7 @@ export default function Pesanan() {
   const [shipment, setShipment] = useState({ kurir: '', no_resi: '' })
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
+  const [q, setQ] = useState('')
 
   useEffect(() => {
     let off = false
@@ -52,70 +54,95 @@ export default function Pesanan() {
   }
 
   const getStatusColor = (status, penawaran) => {
-    if (penawaran === 'menunggu') return 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    if (penawaran === 'menunggu') return 'bg-amber-50 text-amber-700 border-amber-200'
     if (status === 'menunggu_persetujuan') return 'bg-amber-50 text-amber-700 border-amber-200'
-    if (status === 'disetujui') return 'bg-amber-100 text-amber-800 border-amber-200'
-    if (status === 'dp_dibayar' || status === 'lunas') return 'bg-green-50 text-green-700 border-green-200'
+    if (status === 'disetujui') return 'bg-sky-50 text-sky-700 border-sky-200'
+    if (status === 'dp_dibayar' || status === 'lunas') return 'bg-emerald-50 text-emerald-700 border-emerald-200'
     if (status === 'dikirim') return 'bg-teal-50 text-teal-700 border-teal-200'
-    if (status === 'ditolak') return 'bg-red-50 text-red-700 border-red-200'
+    if (status === 'ditolak') return 'bg-rose-50 text-rose-700 border-rose-200'
     return 'bg-slate-50 text-slate-700 border-slate-200'
   }
 
+  const ordersList = (data?.data || []).filter((item) =>
+    item.kode_pesanan.toLowerCase().includes(q.trim().toLowerCase())
+  )
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            Daftar Pesanan Pelanggan
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 font-normal">
-            Kelola persetujuan, penawaran harga, pembayaran, dan informasi pengiriman (Product Backlog #19-#23).
-          </p>
-        </div>
-        <button
-          onClick={reload}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
-        >
-          Perbarui Data
-        </button>
-      </div>
+      <PageHeader
+        title="Daftar Pesanan Pelanggan"
+        subtitle="Kelola persetujuan, penawaran harga, pembayaran, dan informasi pengiriman."
+        action={
+          <button
+            onClick={reload}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all shadow-2xs cursor-pointer"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+            <span>Perbarui Data</span>
+          </button>
+        }
+      />
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-600">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-600">
           {error}
         </div>
       )}
 
+      {/* Search & Counter Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari kode pesanan..."
+            aria-label="Cari kode pesanan"
+            className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition-all shadow-2xs"
+          />
+          <svg className="absolute left-3 top-2.5 text-slate-400" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <p className="text-xs text-slate-500 font-medium">
+          Halaman {page} dari {data?.last_page || 1} ({data?.total || 0} total pesanan)
+        </p>
+      </div>
+
       {/* Orders Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-100 text-left text-sm">
             <thead className="bg-slate-50/80 font-bold text-slate-700 text-xs uppercase tracking-wider">
               <tr>
-                <th className="px-6 py-4">Kode Pesanan</th>
-                <th className="px-6 py-4">Tanggal</th>
-                <th className="px-6 py-4">Status Pesanan</th>
-                <th className="px-6 py-4">Total</th>
-                <th className="px-6 py-4 text-right">Aksi</th>
+                <th className="px-6 py-4 text-center">Kode Pesanan</th>
+                <th className="px-6 py-4 text-center">Tanggal</th>
+                <th className="px-6 py-4 text-center">Status Pesanan</th>
+                <th className="px-6 py-4 text-center">Penawaran</th>
+                <th className="px-6 py-4 text-center">Total Tagihan</th>
+                <th className="px-6 py-4 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 bg-white">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-xs text-slate-400">
                     Memuat pesanan...
                   </td>
                 </tr>
-              ) : data?.data?.length ? (
-                data.data.map((item) => (
-                  <tr key={item.kode_pesanan} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-6 py-4 font-bold text-slate-900 font-mono">
+              ) : ordersList.length ? (
+                ordersList.map((item) => (
+                  <tr key={item.kode_pesanan} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-6 py-4 text-center font-bold text-slate-900 font-mono">
                       {item.kode_pesanan}
                     </td>
-                    <td className="px-6 py-4 text-xs text-slate-500">
+                    <td className="px-6 py-4 text-center text-xs text-slate-500">
                       {item.tanggal}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-center">
                       <span
                         className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${getStatusColor(
                           item.status_pesanan,
@@ -125,23 +152,38 @@ export default function Pesanan() {
                         {statusLabel(item.status_pesanan)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 font-bold text-slate-900 text-sm">
+                    <td className="px-6 py-4 text-center">
+                      {item.status_penawaran ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
+                          {item.status_penawaran}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 font-bold text-slate-900 text-center">
                       {rupiah(item.total)}
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => setCode(item.kode_pesanan)}
-                        className="rounded-lg bg-[#0c1929] hover:bg-[#182638] px-4 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
-                      >
-                        Kelola
-                      </button>
+                    <td className="px-6 py-4 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center">
+                        <button
+                          onClick={() => setCode(item.kode_pesanan)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0c1929] hover:bg-[#182638] text-white shadow-2xs active:scale-95 transition-all cursor-pointer"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 20h9"/>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                          </svg>
+                          <span>Kelola</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-slate-400">
-                    Belum ada pesanan masuk.
+                  <td colSpan={6} className="py-12 text-center text-xs text-slate-400">
+                    Belum ada pesanan yang sesuai.
                   </td>
                 </tr>
               )}
@@ -154,17 +196,17 @@ export default function Pesanan() {
             <button
               disabled={page === 1}
               onClick={() => setPage(page - 1)}
-              className="px-3 py-1.5 rounded border border-slate-200 disabled:opacity-40"
+              className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-medium cursor-pointer"
             >
               Sebelumnya
             </button>
-            <span className="text-slate-500">
+            <span className="text-slate-500 font-medium">
               Halaman {page} dari {data.last_page}
             </span>
             <button
               disabled={page === data.last_page}
               onClick={() => setPage(page + 1)}
-              className="px-3 py-1.5 rounded border border-slate-200 disabled:opacity-40"
+              className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-medium cursor-pointer"
             >
               Berikutnya
             </button>
@@ -192,7 +234,7 @@ export default function Pesanan() {
             </div>
 
             {failure && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-600 font-medium">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-600 font-medium">
                 {failure}
               </div>
             )}
@@ -203,7 +245,7 @@ export default function Pesanan() {
               <div className="space-y-5 text-xs sm:text-sm">
                 {/* Data Pengiriman */}
                 {order.data_pengiriman && (
-                  <div className="rounded-xl bg-slate-50 p-4 space-y-1">
+                  <div className="rounded-2xl bg-slate-50 p-4 border border-slate-100 space-y-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
                       Data Penerima
                     </span>
@@ -215,27 +257,36 @@ export default function Pesanan() {
                   </div>
                 )}
 
-                {/* Items */}
+                {/* Items Table in Modal */}
                 <div className="space-y-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
                     Item Produk Dipesan
                   </span>
-                  <div className="rounded-xl border border-slate-100 divide-y divide-slate-100">
-                    {order.items.map((item) => (
-                      <div key={item.id_detail} className="p-3 flex justify-between items-center text-xs">
-                        <div>
-                          <p className="font-bold text-slate-900">{item.nama_produk}</p>
-                          <p className="text-slate-500 mt-0.5">
-                            {qty(item.jumlah)} {item.satuan} × {rupiah(item.harga_satuan)}
-                          </p>
-                        </div>
-                        <span className="font-bold text-slate-900">{rupiah(item.subtotal)}</span>
-                      </div>
-                    ))}
+                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                    <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
+                      <thead className="bg-slate-50 font-bold text-slate-700 uppercase tracking-wider">
+                        <tr>
+                          <th className="px-4 py-2.5 text-center">Produk</th>
+                          <th className="px-4 py-2.5 text-center">Jumlah</th>
+                          <th className="px-4 py-2.5 text-center">Harga Satuan</th>
+                          <th className="px-4 py-2.5 text-center">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {order.items.map((item) => (
+                          <tr key={item.id_detail} className="hover:bg-slate-50/60">
+                            <td className="px-4 py-2.5 font-bold text-slate-900">{item.nama_produk}</td>
+                            <td className="px-4 py-2.5 text-center text-slate-600">{qty(item.jumlah)} {item.satuan}</td>
+                            <td className="px-4 py-2.5 text-right text-slate-600">{rupiah(item.harga_satuan)}</td>
+                            <td className="px-4 py-2.5 text-right font-bold text-slate-900">{rupiah(item.subtotal)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                  <div className="p-2 flex justify-between font-bold text-sm text-slate-900">
-                    <span>Total Tagihan Saat Ini:</span>
-                    <span className="text-[#dc4c3e]">{rupiah(order.total)}</span>
+                  <div className="p-3 flex justify-between font-bold text-sm text-slate-900 bg-slate-50 rounded-xl border border-slate-100">
+                    <span>Total Tagihan:</span>
+                    <span className="text-[#dc4c3e] text-base">{rupiah(order.total)}</span>
                   </div>
                 </div>
 
@@ -249,7 +300,7 @@ export default function Pesanan() {
                     className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-4"
                   >
                     <h3 className="font-bold text-slate-900 text-sm">
-                      Kirim / Revisi Penawaran Transaksi (#21)
+                      Kirim / Revisi Penawaran Transaksi
                     </h3>
                     {order.items.map((item, index) => (
                       <div key={item.id_detail}>
@@ -313,7 +364,7 @@ export default function Pesanan() {
                         type="button"
                         disabled={busy || !offer.catatan_penawaran.trim()}
                         onClick={() => save('tolak', { alasan: offer.catatan_penawaran })}
-                        className="rounded-xl border border-red-200 text-red-600 hover:bg-red-50 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                        className="rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Tolak Pesanan
                       </button>
@@ -333,7 +384,7 @@ export default function Pesanan() {
                       className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-3"
                     >
                       <h3 className="font-bold text-slate-900 text-sm">
-                        Input Ekspedisi & Nomor Resi (#23)
+                        Input Ekspedisi & Nomor Resi
                       </h3>
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">Kurir / Ekspedisi</label>
