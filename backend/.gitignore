@@ -19,6 +19,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/private/firebase-service-account.json
+/tests/Fixtures/*.pem
 /storage/pail
 /vendor
 _ide_helper.php

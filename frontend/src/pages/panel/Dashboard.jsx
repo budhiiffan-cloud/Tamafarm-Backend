@@ -7,6 +7,7 @@ import { rupiah } from '../../lib/format'
 export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const ordersPath = user?.role === 'pemilik' ? '/panel/laporan' : '/panel/pesanan'
   const [data, setData] = useState(null)
   const [hoveredBar, setHoveredBar] = useState(null)
 
@@ -76,7 +77,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         {/* Card 1 */}
         <Link
-          to="/panel/pesanan"
+          to={ordersPath}
           className="group block rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
         >
           <span className="text-xs sm:text-[13px] font-medium text-slate-400 block">
@@ -89,7 +90,7 @@ export default function Dashboard() {
 
         {/* Card 2 */}
         <Link
-          to="/panel/pesanan"
+          to={ordersPath}
           className="group block rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
         >
           <span className="text-xs sm:text-[13px] font-medium text-slate-400 block">
@@ -102,7 +103,7 @@ export default function Dashboard() {
 
         {/* Card 3 */}
         <Link
-          to="/panel/penawaran"
+          to={user?.role === 'pemilik' ? '/panel/laporan' : '/panel/penawaran'}
           className="group block rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
         >
           <span className="text-xs sm:text-[13px] font-medium text-slate-400 block">
@@ -196,7 +197,7 @@ export default function Dashboard() {
                 Pesanan Terbaru
               </h2>
               <Link
-                to="/panel/pesanan"
+                to={ordersPath}
                 className="text-xs font-medium text-slate-400 hover:text-slate-700 transition-colors"
               >
                 Lihat semua
@@ -217,7 +218,7 @@ export default function Dashboard() {
                   return (
                     <div
                       key={order.kode_pesanan}
-                      onClick={() => navigate('/panel/pesanan')}
+                      onClick={() => navigate(ordersPath)}
                       className="flex items-center justify-between py-1 cursor-pointer group transition-all"
                     >
                       <span className="text-sm font-semibold text-slate-800 group-hover:text-[#dc4c3e] transition-colors font-mono">
@@ -235,10 +236,10 @@ export default function Dashboard() {
 
           <div className="mt-6 pt-5 border-t border-slate-100">
             <Link
-              to="/panel/pesanan"
+              to={ordersPath}
               className="block text-center text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors"
             >
-              Kelola semua pesanan pelanggan →
+              {user?.role === 'pemilik' ? 'Lihat laporan transaksi' : 'Kelola semua pesanan pelanggan'} →
             </Link>
           </div>
         </div>

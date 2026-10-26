@@ -59,11 +59,11 @@ export default function App() {
       >
         <Route index element={<PanelIndex />} />
         <Route path="dashboard" element={<Dashboard />} />
-        <Route path="produk" element={<RequireRole roles={['admin', 'pemilik']}><Produk /></RequireRole>} />
-        <Route path="kategori" element={<RequireRole roles={['admin', 'pemilik']}><Kategori /></RequireRole>} />
-        <Route path="pesanan" element={<RequireRole roles={['admin', 'pemilik']}><Pesanan /></RequireRole>} />
-        <Route path="penawaran" element={<RequireRole roles={['admin', 'pemilik']}><Penawaran /></RequireRole>} />
-        <Route path="konsultasi" element={<RequireRole roles={['admin', 'pemilik']}><Konsultasi /></RequireRole>} />
+        <Route path="produk" element={<RequireRole roles={['admin']}><Produk /></RequireRole>} />
+        <Route path="kategori" element={<RequireRole roles={['admin']}><Kategori /></RequireRole>} />
+        <Route path="pesanan" element={<RequireRole roles={['admin']}><Pesanan /></RequireRole>} />
+        <Route path="penawaran" element={<RequireRole roles={['admin']}><Penawaran /></RequireRole>} />
+        <Route path="konsultasi" element={<RequireRole roles={['admin']}><Konsultasi /></RequireRole>} />
         <Route path="laporan" element={<RequireRole roles={['admin', 'pemilik']}><Laporan /></RequireRole>} />
         <Route path="akun" element={<RequireRole roles={['pemilik']}><Akun /></RequireRole>} />
       </Route>

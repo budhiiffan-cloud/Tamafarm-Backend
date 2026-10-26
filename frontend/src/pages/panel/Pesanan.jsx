@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { rupiah, qty } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { useFetch } from '../../lib/useFetch'
 import { PageHeader } from './PanelLayout'
+import DeliveryLocationLink from '../../components/DeliveryLocationLink'
+const OrderQrScanner = lazy(() => import('../../components/OrderQrScanner'))
 
 export default function Pesanan() {
   const [page, setPage] = useState(1)
@@ -15,11 +17,15 @@ export default function Pesanan() {
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
   const [q, setQ] = useState('')
+  const [proofUrl, setProofUrl] = useState('')
+  const [verificationNotes, setVerificationNotes] = useState({})
 
   useEffect(() => {
     let off = false
     setOrder(null)
     setFailure('')
+    setProofUrl('')
+    setVerificationNotes({})
     if (!code) return
     api
       .get(`/pengelolaan/pesanan/${code}`)
@@ -27,9 +33,9 @@ export default function Pesanan() {
         if (off) return
         setOrder(r.data)
         setOffer({
-          biaya_pengiriman: r.data.biaya_pengiriman || 0,
+          biaya_pengiriman: Number(r.data.biaya_pengiriman || 0),
           catatan_penawaran: r.data.catatan_penawaran || '',
-          items: r.data.items.map((item) => ({ id_detail: item.id_detail, harga_satuan: item.harga_satuan })),
+          items: r.data.items.map((item) => ({ id_detail: item.id_detail, harga_satuan: Number(item.harga_satuan) })),
         })
         setShipment({ kurir: r.data.pengiriman?.kurir || '', no_resi: r.data.pengiriman?.no_resi || '' })
       })
@@ -40,6 +46,18 @@ export default function Pesanan() {
   }, [code])
 
   async function save(path, body) {
+    if (path === 'penawaran') {
+      body = {
+        ...body,
+        biaya_pengiriman: Number(body.biaya_pengiriman),
+        items: body.items.map((item) => ({ ...item, harga_satuan: Number(item.harga_satuan) })),
+      }
+      if (!Number.isInteger(body.biaya_pengiriman) || body.biaya_pengiriman < 0 || body.biaya_pengiriman > 1000000000 ||
+          body.items.some((item) => !Number.isInteger(item.harga_satuan) || item.harga_satuan < 1 || item.harga_satuan > 1000000000)) {
+        setFailure('Harga produk dan ongkir harus berupa rupiah bulat. Harga minimal Rp1 dan ongkir minimal Rp0, masing-masing maksimal Rp1.000.000.000.')
+        return
+      }
+    }
     setBusy(true)
     setFailure('')
     try {
@@ -66,6 +84,34 @@ export default function Pesanan() {
   const ordersList = (data?.data || []).filter((item) =>
     item.kode_pesanan.toLowerCase().includes(q.trim().toLowerCase())
   )
+
+  async function openProof(payment) {
+    setBusy(true)
+    setFailure('')
+    setProofUrl('')
+    try {
+      const response = await api.get(`/pengelolaan/pesanan/${code}/bukti/${payment.id_pembayaran}`)
+      setProofUrl(response.data.url)
+    } catch (err) {
+      setFailure(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function verify(payment, keputusan) {
+    const catatan = (verificationNotes[payment.id_pembayaran] || '').trim()
+    if (keputusan === 'ditolak' && !catatan) {
+      setFailure('Isi alasan penolakan agar pembeli dapat memperbaiki buktinya.')
+      return
+    }
+    if (window.confirm(keputusan === 'dibayar'
+      ? (payment.simulasi ? `Setujui simulasi pembayaran ${rupiah(payment.jumlah)}? Tidak ada transfer uang.` : `Dana ${rupiah(payment.jumlah)} sudah masuk ke rekening Tamafarm?`)
+      : 'Tolak bukti pembayaran ini?')) {
+      save(`pembayaran/${payment.id_pembayaran}/verifikasi`, { keputusan, catatan })
+    }
+  }
+
 
   return (
     <div className="space-y-6">
@@ -113,6 +159,9 @@ export default function Pesanan() {
       </div>
 
       {/* Orders Table */}
+      <Suspense fallback={<p className="mb-4 text-sm text-slate-500">Memuat pemindai QR…</p>}>
+        <OrderQrScanner onOrder={setCode} />
+      </Suspense>
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-100 text-left text-sm">
@@ -251,6 +300,7 @@ export default function Pesanan() {
                     </span>
                     <p className="font-bold text-slate-900">{order.data_pengiriman.nama} ({order.data_pengiriman.no_hp})</p>
                     <p className="text-slate-600">{order.data_pengiriman.alamat}, {order.data_pengiriman.negara}</p>
+                    <DeliveryLocationLink shipping={order.data_pengiriman} />
                     <p className="text-slate-500 text-xs">
                       Tipe Pembeli: <strong className="capitalize">{order.data_pengiriman.tipe_pembeli}</strong>
                     </p>
@@ -289,6 +339,32 @@ export default function Pesanan() {
                     <span className="text-[#dc4c3e] text-base">{rupiah(order.total)}</span>
                   </div>
                 </div>
+
+                <section className="rounded-2xl border border-slate-200 p-5 space-y-4">
+                  <h3 className="font-bold text-slate-900">Pembayaran dan bukti transfer</h3>
+                  <p className="text-xs text-slate-500">{order.simulasi_pembayaran ? 'PEMBAYARAN SIMULASI — untuk uji coba, tanpa transfer uang. Periksa contoh bukti sebelum menyetujui.' : 'Periksa bukti dan dana yang masuk sebelum menyetujui pembayaran.'}</p>
+                  {!order.pembayaran?.length && <p>Belum ada pembayaran.</p>}
+                  {order.pembayaran?.map((payment) => (
+                    <div key={payment.id_pembayaran} className="rounded-xl bg-slate-50 p-4 space-y-2">
+                      <p className="font-semibold">{payment.jenis.toUpperCase()} · {rupiah(payment.jumlah)} · {payment.status_bayar === 'menunggu' && payment.ada_bukti ? 'Menunggu verifikasi' : statusLabel(payment.status_bayar)}</p>
+                      <p className="text-xs text-slate-500">{payment.simulasi ? 'SIMULASI — tidak ada uang yang ditransfer' : payment.metode === 'transfer_manual' ? 'Transfer manual' : payment.metode || 'Midtrans'}</p>
+                      {payment.catatan_verifikasi && <p>Catatan: {payment.catatan_verifikasi}</p>}
+                      {payment.ada_bukti && <button disabled={busy} onClick={() => openProof(payment)} className="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50">Lihat bukti transfer</button>}
+                      {payment.ada_bukti && payment.status_bayar === 'menunggu' && (
+                        <div className="space-y-2">
+                          <label className="block text-xs font-semibold">Catatan verifikasi (wajib jika ditolak)
+                            <textarea maxLength={2000} value={verificationNotes[payment.id_pembayaran] || ''} onChange={(e) => setVerificationNotes((notes) => ({ ...notes, [payment.id_pembayaran]: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2" />
+                          </label>
+                          <div className="flex gap-2">
+                            <button disabled={busy} onClick={() => verify(payment, 'dibayar')} className="rounded-lg bg-emerald-700 px-3 py-2 text-white disabled:opacity-50">{payment.simulasi ? 'Setujui simulasi' : 'Dana masuk, setujui'}</button>
+                            <button disabled={busy} onClick={() => verify(payment, 'ditolak')} className="rounded-lg border border-red-300 px-3 py-2 text-red-700 disabled:opacity-50">Tolak bukti</button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {proofUrl && <div className="space-y-2"><p className="text-xs text-slate-500">Pratinjau bukti pembayaran</p><img src={proofUrl} alt="Bukti transfer pembeli" className="max-h-96 w-full rounded-xl object-contain" onError={() => { setProofUrl(''); setFailure('Bukti belum dapat ditampilkan. Tekan Lihat bukti transfer lagi.') }} /><button onClick={() => setProofUrl('')} className="text-xs underline">Tutup pratinjau</button></div>}
+                </section>
 
                 {/* Form Kirim Penawaran */}
                 {['menunggu_persetujuan', 'disetujui'].includes(order.status_pesanan) && (

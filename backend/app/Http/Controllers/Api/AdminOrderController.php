@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\FirebaseGateway;
 use App\Services\OrderAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class AdminOrderController extends Controller
 {
+    public function __construct(private FirebaseGateway $firebase) {}
+
     public function index(): JsonResponse
     {
         return response()->json(['data' => DB::table('pesanan')->orderByDesc('id_pesanan')->paginate(20, ['kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran', 'mata_uang'])]);
@@ -53,6 +56,7 @@ class AdminOrderController extends Controller
                 'status_penawaran' => 'menunggu', 'status_pesanan' => 'disetujui', 'penawaran_dikirim_at' => now(), 'updated_at' => now(),
                 'versi_penawaran' => $order->versi_penawaran + 1,
             ]);
+            $this->firebase->enqueue($code);
         });
 
         return response()->json(['message' => 'Penawaran dikirim ke pembeli.']);
@@ -66,6 +70,7 @@ class AdminOrderController extends Controller
             abort_if($order === null, 404);
             abort_unless(in_array($order->status_pesanan, ['menunggu_persetujuan', 'disetujui'], true), 409, 'Pesanan ini tidak dapat ditolak.');
             DB::table('pesanan')->where('id_pesanan', $order->id_pesanan)->update(['status_pesanan' => 'ditolak', 'status_penawaran' => 'ditolak', 'catatan_penawaran' => $data['alasan'], 'updated_at' => now()]);
+            $this->firebase->enqueue($code);
         });
 
         return response()->json(['message' => 'Pesanan ditolak.']);
@@ -82,6 +87,7 @@ class AdminOrderController extends Controller
             abort_if($shipment?->status_pengiriman === 'diterima', 409, 'Pesanan sudah diterima.');
             DB::table('pengiriman')->updateOrInsert(['id_pesanan' => $order->id_pesanan], array_merge($data, ['status_pengiriman' => 'dikirim', 'tanggal_kirim' => now()->toDateString(), 'updated_at' => now()]));
             DB::table('pesanan')->where('id_pesanan', $order->id_pesanan)->update(['status_pesanan' => 'dikirim', 'updated_at' => now()]);
+            $this->firebase->enqueue($code);
         });
 
         return response()->json(['message' => 'Informasi pengiriman disimpan.']);

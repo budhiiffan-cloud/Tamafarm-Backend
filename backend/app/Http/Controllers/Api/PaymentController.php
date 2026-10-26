@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\FirebaseGateway;
 use App\Services\OrderAccess;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 
 class PaymentController extends Controller
 {
-    public function __construct(private OrderAccess $access) {}
+    public function __construct(private OrderAccess $access, private FirebaseGateway $firebase) {}
 
     private function serverKey(): string
     {
@@ -70,12 +71,15 @@ class PaymentController extends Controller
                 }
                 DB::table('pesanan')->where('id_pesanan', $order->id_pesanan)->update(['status_pesanan' => $nextStatus, 'updated_at' => now()]);
             }
+            $this->firebase->enqueue($order->kode_pesanan);
         });
     }
 
     public function create(Request $request, string $code): JsonResponse
     {
         $order = $this->access->authorize($request, $code);
+        abort_if($this->access->simulation((int) $order->id_pesanan), 409, 'Pesanan menggunakan simulasi. Unggah contoh bukti tanpa transfer uang.');
+        abort_if(DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('metode', 'transfer_manual')->where('status_bayar', 'menunggu')->exists(), 409, 'Bukti transfer masih menunggu verifikasi admin.');
         $key = $this->serverKey();
         $data = $request->validate(['jenis' => 'required|in:dp,pelunasan']);
         $latest = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', $data['jenis'])->where('status_bayar', 'menunggu')->orderByDesc('id_pembayaran')->first();
@@ -87,6 +91,8 @@ class PaymentController extends Controller
         }
         $result = DB::transaction(function () use ($request, $code, $data, $key): array {
             $order = $this->access->authorize($request, $code, true);
+            abort_if($this->access->simulation((int) $order->id_pesanan), 409, 'Pesanan menggunakan simulasi. Unggah contoh bukti tanpa transfer uang.');
+            abort_if(DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('metode', 'transfer_manual')->where('status_bayar', 'menunggu')->exists(), 409, 'Bukti transfer masih menunggu verifikasi admin.');
             abort_unless($order->status_penawaran === 'diterima', 409, 'Terima penawaran terlebih dahulu.');
             $paid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
             abort_if((float) $paid >= (float) $order->total, 409, 'Pesanan sudah lunas.');
@@ -126,8 +132,7 @@ class PaymentController extends Controller
     public function refresh(Request $request, string $code): JsonResponse
     {
         $order = $this->access->authorize($request, $code);
-        $this->serverKey();
-        $payments = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'menunggu')->get();
+        $payments = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'menunggu')->whereNotNull('id_transaksi')->get();
         foreach ($payments as $payment) {
             $status = $this->remoteStatus($payment->id_transaksi);
             if ($status !== null) {

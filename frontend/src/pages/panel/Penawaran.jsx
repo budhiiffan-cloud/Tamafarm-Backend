@@ -4,6 +4,7 @@ import { rupiah } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { Button, Modal, TextField, TextArea, ErrorNote, Empty, Spinner } from '../../components/ui'
 import { PageHeader } from './PanelLayout'
+import DeliveryLocationLink from '../../components/DeliveryLocationLink'
 
 export default function Penawaran() {
   const [orders, setOrders] = useState([])
@@ -208,7 +209,8 @@ export default function Penawaran() {
               <p className="font-bold text-slate-900">
                 {selectedOrder.data_pengiriman?.nama} ({selectedOrder.data_pengiriman?.no_hp})
               </p>
-              <p className="text-slate-600 text-xs sm:text-sm mt-0.5">{selectedOrder.data_pengiriman?.alamat}</p>
+<p className="text-slate-600 text-xs sm:text-sm mt-0.5">{selectedOrder.data_pengiriman?.alamat}</p>
+              <DeliveryLocationLink shipping={selectedOrder.data_pengiriman} />
               <p className="text-slate-500 text-xs mt-2">
                 Tipe Pembeli: <span className="capitalize font-semibold text-slate-800">{selectedOrder.data_pengiriman?.tipe_pembeli}</span>
               </p>

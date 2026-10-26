@@ -197,7 +197,8 @@ export default function BuyerOrderDetail() {
       )}
 
       {/* Payment Midtrans Card (Product Backlog #8, #22) */}
-      {isOfferAccepted && !dpPaid && (
+      {order.simulasi_pembayaran && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">Pembayaran simulasi untuk uji coba. Tidak perlu transfer uang. Unggah contoh bukti melalui aplikasi Tamafarm dan tunggu verifikasi admin.</div>}
+      {isOfferAccepted && !dpPaid && !order.simulasi_pembayaran && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">

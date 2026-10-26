@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\BuyerOrderController;
 use App\Http\Controllers\Api\BuyerProfileController;
 use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\FirebaseController;
 use App\Http\Controllers\Api\KategoriController;
+use App\Http\Controllers\Api\ManualPaymentController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProdukController;
 use App\Http\Controllers\Api\UserController;
@@ -20,15 +22,10 @@ Route::get('/produk', [ProdukController::class, 'index']);
 Route::get('/produk/{produk}', [ProdukController::class, 'show']);
 Route::post('/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:10,1');
 Route::get('/pesanan/{code}', [BuyerOrderController::class, 'show'])->middleware('throttle:60,1');
-Route::get('/pembeli/pesanan/{code}', [BuyerOrderController::class, 'show'])->middleware('throttle:60,1');
 Route::post('/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
-Route::post('/pembeli/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
 Route::post('/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
-Route::post('/pembeli/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
 Route::post('/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:10,1');
-Route::post('/pembeli/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:10,1');
 Route::post('/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:10,1');
-Route::post('/pembeli/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:10,1');
 Route::post('/midtrans/notification', [PaymentController::class, 'webhook']);
 Route::post('/konsultasi/mulai', [ConsultationController::class, 'start'])->middleware('throttle:30,1');
 Route::get('/konsultasi/{id}', [ConsultationController::class, 'messages'])->middleware('throttle:120,1');
@@ -42,28 +39,35 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/kategori', [KategoriController::class, 'index']);
 
     Route::middleware('role:pelanggan')->group(function () {
+        Route::post('/pembeli/firebase/session', [FirebaseController::class, 'session'])->middleware('throttle:10,1');
+        Route::post('/pembeli/firebase/perangkat', [FirebaseController::class, 'store'])->middleware('throttle:30,1');
+        Route::delete('/pembeli/firebase/perangkat', [FirebaseController::class, 'destroy'])->middleware('throttle:30,1');
         Route::get('/pembeli/profil', [BuyerProfileController::class, 'show']);
         Route::put('/pembeli/profil', [BuyerProfileController::class, 'update']);
         Route::get('/pembeli/pesanan', [BuyerOrderController::class, 'index']);
-        Route::post('/pembeli/pesanan', [BuyerOrderController::class, 'store']);
-        Route::get('/pembeli/pesanan/{code}', [BuyerOrderController::class, 'show']);
-        Route::post('/pembeli/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision']);
-        Route::post('/pembeli/pesanan/{code}/diterima', [BuyerOrderController::class, 'received']);
-        Route::post('/pembeli/pesanan/{code}/pembayaran', [PaymentController::class, 'create']);
-        Route::post('/pembeli/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh']);
-        Route::match(['GET', 'POST'], '/pembeli/firebase/session', function () {
+        Route::get('/pembeli/firebase/session', function () {
             return response()->json(['success' => true, 'message' => 'Firebase session aktif']);
         });
+        Route::post('/pembeli/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/pembeli/pesanan/{code}', [BuyerOrderController::class, 'show']);
+        Route::post('/pembeli/pesanan/{code}/bukti', [ManualPaymentController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/pembeli/pesanan/{code}/bukti/{payment}', [ManualPaymentController::class, 'show'])->middleware('throttle:30,1');
+        Route::post('/pembeli/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
+        Route::post('/pembeli/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
+        Route::post('/pembeli/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:10,1');
+        Route::post('/pembeli/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:10,1');
     });
 
     Route::middleware('role:admin,pemilik')->group(function () {
         Route::get('/pengelolaan/dashboard', [DashboardController::class, 'index']);
+        Route::get('/pengelolaan/pesanan', [AdminOrderController::class, 'index']);
     });
 
-    // Admin & Pemilik: kelola kategori, produk, pesanan, penawaran, konsultasi
-    Route::middleware('role:admin,pemilik')->group(function () {
-        Route::get('/pengelolaan/pesanan', [AdminOrderController::class, 'index']);
+    // Admin: kelola kategori & produk
+    Route::middleware('role:admin')->group(function () {
         Route::get('/pengelolaan/pesanan/{code}', [AdminOrderController::class, 'show']);
+        Route::get('/pengelolaan/pesanan/{code}/bukti/{payment}', [ManualPaymentController::class, 'show'])->middleware('throttle:30,1');
+        Route::post('/pengelolaan/pesanan/{code}/pembayaran/{payment}/verifikasi', [ManualPaymentController::class, 'verify'])->middleware('throttle:30,1');
         Route::post('/pengelolaan/pesanan/{code}/penawaran', [AdminOrderController::class, 'offer']);
         Route::post('/pengelolaan/pesanan/{code}/tolak', [AdminOrderController::class, 'reject']);
         Route::post('/pengelolaan/pesanan/{code}/pengiriman', [AdminOrderController::class, 'shipment']);
