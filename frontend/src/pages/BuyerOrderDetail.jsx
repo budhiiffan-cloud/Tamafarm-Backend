@@ -275,6 +275,10 @@ export default function BuyerOrderDetail() {
               </button>
             </div>
           )}
+          <div className="flex flex-wrap gap-6 border-t border-slate-100 pt-3 text-xs text-slate-600">
+            <p>Tanggal dikirim: <strong>{order.pengiriman.tanggal_kirim || '-'}</strong></p>
+            <p>Tanggal diterima: <strong>{order.pengiriman.tanggal_terima || 'Belum diterima'}</strong></p>
+          </div>
         </div>
       )}
 

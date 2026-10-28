@@ -16,12 +16,14 @@ export default function PanelLayout() {
     user?.role === 'pemilik'
       ? [
           ['/panel/dashboard', 'Dashboard'],
+          ['/panel/pelanggan', 'Pelanggan'],
           ['/panel/laporan', 'Laporan'],
           ['/panel/akun', 'Akun Admin'],
         ]
       : [
           ['/panel/dashboard', 'Dashboard'],
           ['/panel/produk', 'Produk'],
+          ['/panel/pelanggan', 'Pelanggan'],
           ['/panel/kategori', 'Kategori Produk'],
           ['/panel/pesanan', 'Pesanan'],
           ['/panel/penawaran', 'Penawaran'],

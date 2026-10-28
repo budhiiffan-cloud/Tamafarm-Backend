@@ -39,12 +39,13 @@ class DashboardController extends Controller
                 return 'Rp 0';
             }
             if ($amount >= 1000000000) {
-                return 'Rp ' . number_format($amount / 1000000000, 1, ',', '.') . ' M';
+                return 'Rp '.number_format($amount / 1000000000, 1, ',', '.').' M';
             }
             if ($amount >= 1000000) {
-                return 'Rp ' . number_format($amount / 1000000, 1, ',', '.') . ' jt';
+                return 'Rp '.number_format($amount / 1000000, 1, ',', '.').' jt';
             }
-            return 'Rp ' . number_format($amount, 0, ',', '.');
+
+            return 'Rp '.number_format($amount, 0, ',', '.');
         };
 
         // 5. Penjualan 7 Hari Terakhir (Dihitung riil dari database per hari)
@@ -70,7 +71,7 @@ class DashboardController extends Controller
 
             $penjualan7Hari[] = [
                 'hari' => $dayShort,
-                'label' => $dayLong . ' (' . $date->format('d/m') . ')',
+                'label' => $dayLong.' ('.$date->format('d/m').')',
                 'date' => $dateStr,
                 'total' => $dayTotal,
                 'tinggi_persen' => 0,
@@ -113,6 +114,9 @@ class DashboardController extends Controller
             } elseif ($p->status_pesanan === 'dikirim') {
                 $statusText = 'Dikirim';
                 $statusColor = 'text-[#0d9488]';
+            } elseif ($p->status_pesanan === 'menunggu_pelunasan') {
+                $statusText = 'Menunggu Pelunasan';
+                $statusColor = 'text-[#d97706]';
             } elseif ($p->status_pesanan === 'diterima') {
                 $statusText = 'Selesai';
                 $statusColor = 'text-[#10b981]';

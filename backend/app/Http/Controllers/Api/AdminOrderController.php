@@ -18,6 +18,35 @@ class AdminOrderController extends Controller
         return response()->json(['data' => DB::table('pesanan')->orderByDesc('id_pesanan')->paginate(20, ['kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran', 'mata_uang'])]);
     }
 
+    public function report(): JsonResponse
+    {
+        return response()->json(['data' => DB::table('pesanan')->orderByDesc('id_pesanan')
+            ->get(['kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran', 'mata_uang'])]);
+    }
+
+    public function customers(Request $request): JsonResponse
+    {
+        $data = $request->validate(['q' => 'nullable|string|max:100']);
+        $query = DB::table('pelanggan')->select('id_pelanggan', 'nama', 'no_hp', 'alamat', 'negara', 'tipe_pembeli')
+            ->selectSub(DB::table('pesanan')->selectRaw('COUNT(*)')->whereColumn('pesanan.id_pelanggan', 'pelanggan.id_pelanggan'), 'jumlah_pesanan')
+            ->selectSub(DB::table('pesanan')->selectRaw('MAX(tanggal)')->whereColumn('pesanan.id_pelanggan', 'pelanggan.id_pelanggan'), 'pesanan_terakhir');
+        if (! empty($data['q'])) {
+            $query->where(function ($query) use ($data): void {
+                $query->where('nama', 'like', '%'.$data['q'].'%')->orWhere('no_hp', 'like', '%'.$data['q'].'%');
+            });
+        }
+
+        return response()->json(['data' => $query->orderBy('nama')->paginate(20)]);
+    }
+
+    public function customerHistory(int $customer): JsonResponse
+    {
+        abort_unless(DB::table('pelanggan')->where('id_pelanggan', $customer)->exists(), 404);
+
+        return response()->json(['data' => DB::table('pesanan')->where('id_pelanggan', $customer)->orderByDesc('id_pesanan')
+            ->get(['kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran'])]);
+    }
+
     public function show(string $code, OrderAccess $access): JsonResponse
     {
         $order = DB::table('pesanan')->where('kode_pesanan', $code)->first();

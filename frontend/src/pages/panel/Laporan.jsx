@@ -10,42 +10,52 @@ export default function Laporan() {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
 
   useEffect(() => {
     api
-      .get('/pengelolaan/pesanan')
+      .get('/pengelolaan/laporan')
       .then((res) => {
-        setOrders(res.data?.data || [])
+        setOrders(res.data || [])
       })
-      .catch(() => {})
+      .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
 
-  const totalOmzet = orders.reduce((sum, o) => sum + Number(o.total || 0), 0)
-
   const filteredOrders = orders.filter((o) =>
     o.kode_pesanan.toLowerCase().includes(q.trim().toLowerCase())
+    && (!from || o.tanggal.slice(0, 10) >= from)
+    && (!to || o.tanggal.slice(0, 10) <= to)
+    && (!status || o.status_pesanan === status)
   )
+  const totalOmzet = filteredOrders.filter((o) => !['ditolak', 'dibatalkan'].includes(o.status_pesanan))
+    .reduce((sum, o) => sum + Number(o.total || 0), 0)
 
   const exportCSV = () => {
     const headers = ['Kode Pesanan', 'Tanggal', 'Total (Rp)', 'Status Pesanan', 'Status Penawaran']
-    const rows = orders.map((o) => [
+    const rows = filteredOrders.map((o) => [
       o.kode_pesanan,
       o.tanggal,
       o.total,
       o.status_pesanan,
       o.status_penawaran || '-',
     ])
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
-    const encodedUri = encodeURI(csvContent)
+    const csvContent = [headers, ...rows].map((row) => row.map((value) => {
+      const text = String(value ?? '')
+      const safe = /^[=+@\-\t\r\n]/.test(text) ? `'${text}` : text
+      return `"${safe.replaceAll('"', '""')}"`
+    }).join(',')).join('\r\n')
+    const encodedUri = URL.createObjectURL(new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' }))
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
     link.setAttribute('download', `laporan-transaksi-${new Date().toISOString().slice(0, 10)}.csv`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    setTimeout(() => URL.revokeObjectURL(encodedUri), 1000)
   }
 
   const now = new Date()
@@ -66,6 +76,14 @@ export default function Laporan() {
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p>}
+      <div className="flex flex-wrap gap-4 print:hidden">
+        <label className="text-sm">Dari tanggal<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="block rounded-lg border p-2" /></label>
+        <label className="text-sm">Sampai tanggal<input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="block rounded-lg border p-2" /></label>
+        <label className="text-sm">Status<select value={status} onChange={(e) => setStatus(e.target.value)} className="block rounded-lg border p-2"><option value="">Semua status</option>{[...new Set(orders.map((o) => o.status_pesanan))].sort().map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}</select></label>
+        <button onClick={() => { setFrom(''); setTo(''); setStatus(''); setQ('') }} className="text-sm underline">Reset filter</button>
+      </div>
+      <p className="text-sm text-slate-500">Periode: {from || 'Awal'} — {to || 'Terbaru'} · {status.replaceAll('_', ' ') || 'Semua status'}</p>
       {/* Header Web Screen (Disembunyikan saat dicetak) */}
       <div className="print:hidden">
         <PageHeader
@@ -132,13 +150,13 @@ export default function Laporan() {
             <tbody>
               <tr className="bg-slate-100">
                 <td className="border border-slate-400 p-2 font-semibold">
-                  Total Transaksi: <span className="font-bold">{orders.length} Pesanan</span>
+                  Total Transaksi: <span className="font-bold">{filteredOrders.length} Pesanan</span>
                 </td>
                 <td className="border border-slate-400 p-2 font-semibold">
                   Total Omzet: <span className="font-bold">{rupiah(totalOmzet)}</span>
                 </td>
                 <td className="border border-slate-400 p-2 font-semibold">
-                  Pesanan Selesai: <span className="font-bold">{orders.filter((o) => ['dikirim', 'diterima', 'lunas'].includes(o.status_pesanan)).length}</span>
+                  Pesanan Selesai: <span className="font-bold">{filteredOrders.filter((o) => ['dikirim', 'diterima', 'lunas'].includes(o.status_pesanan)).length}</span>
                 </td>
               </tr>
             </tbody>
@@ -150,7 +168,7 @@ export default function Laporan() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 print:hidden">
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Transaksi</p>
-          <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">{orders.length} Pesanan</p>
+          <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">{filteredOrders.length} Pesanan</p>
         </div>
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Omzet Penjualan</p>
@@ -159,7 +177,7 @@ export default function Laporan() {
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pesanan Selesai / Dikirim</p>
           <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-600">
-            {orders.filter((o) => ['dikirim', 'diterima', 'lunas'].includes(o.status_pesanan)).length}
+            {filteredOrders.filter((o) => ['dikirim', 'diterima', 'lunas'].includes(o.status_pesanan)).length}
           </p>
         </div>
       </div>
