@@ -22,6 +22,7 @@ return [
     ],
 
     'midtrans' => [
+        'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'dp_percent' => (int) env('MIDTRANS_DP_PERCENT', 50),
     ],

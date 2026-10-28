@@ -148,7 +148,11 @@ class PaymentController extends Controller
         $data = $request->validate([
             'order_id' => 'required|string|max:100', 'status_code' => 'required|string|max:5', 'gross_amount' => 'required|string|max:30', 'signature_key' => 'required|string|size:128',
         ]);
-        $expected = hash('sha512', $data['order_id'].$data['status_code'].$data['gross_amount'].$this->serverKey());
+        $signatureKey = (string) config('services.midtrans.signature_key');
+        if ($signatureKey === '') {
+            $signatureKey = $this->serverKey();
+        }
+        $expected = hash('sha512', $data['order_id'].$data['status_code'].$data['gross_amount'].$signatureKey);
         abort_unless(hash_equals($expected, $data['signature_key']), 401, 'Signature pembayaran tidak valid.');
         abort_unless(DB::table('pembayaran')->where('id_transaksi', $data['order_id'])->exists(), 404);
         $status = $this->remoteStatus($data['order_id']);

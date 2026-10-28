@@ -84,8 +84,12 @@ export default function BuyerOrderDetail() {
   const dpPaid = order.pembayaran?.some((p) => p.jenis === 'dp' && p.status_bayar === 'dibayar')
   const isWaitingOffer = order.status_penawaran === 'menunggu'
   const isOfferAccepted = order.status_penawaran === 'diterima'
-  const isShipped = order.status_pesanan === 'dikirim'
-  const isCompleted = order.status_pesanan === 'diterima' || order.status_pesanan === 'lunas'
+  const remainingPayment = Math.max(0, Number(order.total) - Number(order.total_dibayar || 0))
+  const shipmentReceived = order.pengiriman?.status_pengiriman === 'diterima'
+  const isShipped = order.pengiriman?.status_pengiriman === 'dikirim' || shipmentReceived
+  const isCompleted = shipmentReceived && remainingPayment === 0
+  const canPayBalance = isOfferAccepted && dpPaid && remainingPayment > 0
+    && !order.simulasi_pembayaran && !['ditolak', 'dibatalkan'].includes(order.status_pesanan)
 
   // Stepper steps calculation
   const steps = [
@@ -221,6 +225,24 @@ export default function BuyerOrderDetail() {
         </div>
       )}
 
+      {canPayBalance && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Pelunasan Pesanan</h2>
+            <p className="text-xs text-slate-600 mt-1">
+              DP sudah dibayar. Sisa tagihan: <strong>{rupiah(remainingPayment)}</strong>.
+            </p>
+          </div>
+          <button
+            onClick={() => pay('pelunasan')}
+            disabled={busy}
+            className="rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-6 py-3 text-xs font-semibold text-white shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            {busy ? 'Memproses...' : 'Bayar Pelunasan via Midtrans'}
+          </button>
+        </div>
+      )}
+
       {/* Shipment Tracking Card (Product Backlog #23, #28) */}
       {order.pengiriman && (
         <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)] space-y-3">
@@ -284,6 +306,10 @@ export default function BuyerOrderDetail() {
           <div className="flex justify-between text-slate-600">
             <span>Total yang Sudah Dibayar</span>
             <span className="font-semibold text-emerald-600">{rupiah(order.total_dibayar)}</span>
+          </div>
+          <div className="flex justify-between text-slate-600">
+            <span>Sisa Tagihan</span>
+            <span className="font-semibold text-slate-800">{rupiah(remainingPayment)}</span>
           </div>
           <div className="pt-2 border-t border-slate-100 flex justify-between text-base font-extrabold text-slate-900">
             <span>Total Tagihan</span>
