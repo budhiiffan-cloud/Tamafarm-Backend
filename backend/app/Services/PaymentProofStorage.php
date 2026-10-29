@@ -26,16 +26,16 @@ class PaymentProofStorage
             ? $client->withToken(config('services.supabase.server_key')) : $client;
     }
 
-    private function object(string $path): string
+    private function object(string $path, ?string $bucket = null): string
     {
-        return rawurlencode(config('services.supabase.proof_bucket')).'/'.implode('/', array_map('rawurlencode', explode('/', $path)));
+        return rawurlencode($bucket ?? config('services.supabase.proof_bucket')).'/'.implode('/', array_map('rawurlencode', explode('/', $path)));
     }
 
-    public function upload(string $path, UploadedFile $file): void
+    public function upload(string $path, UploadedFile $file, ?string $bucket = null): void
     {
         try {
             $response = $this->client()->withHeaders(['x-upsert' => 'true'])
-                ->withBody($file->getContent(), $file->getMimeType())->post('/object/'.$this->object($path));
+                ->withBody($file->getContent(), $file->getMimeType())->post('/object/'.$this->object($path, $bucket));
         } catch (ConnectionException) {
             abort(502, 'Bukti belum dapat dikirim ke Supabase. Periksa pesanan sebelum mencoba lagi.');
         }

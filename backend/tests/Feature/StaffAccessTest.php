@@ -5,12 +5,37 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class StaffAccessTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_production_seed_creates_only_owner_and_preserves_existing_password(): void
+    {
+        $this->assertDatabaseCount('users', 0);
+        app()->detectEnvironment(fn () => 'production');
+        config(['services.bootstrap_owner_password' => 'test-owner-password-only']);
+        $this->artisan('db:seed', ['--force' => true])->assertExitCode(0);
+        $owner = User::where('username', 'pemilik')->firstOrFail();
+        $this->assertTrue(Hash::check('test-owner-password-only', $owner->password));
+        config(['services.bootstrap_owner_password' => 'different-test-password']);
+        $this->artisan('db:seed', ['--force' => true])->assertExitCode(0);
+        $this->assertSame($owner->password, $owner->fresh()->password);
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_production_password_recovery_cannot_change_an_account(): void
+    {
+        $user = User::factory()->create(['role' => 'pemilik']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $this->postJson('/api/lupa-password', ['username' => $user->username, 'password_baru' => 'unauthorized-change'])
+            ->assertStatus(503);
+        $this->assertSame($user->password, $user->fresh()->password);
+    }
 
     #[TestWith(['/api/pengelolaan/laporan'])]
     #[TestWith(['/api/pengelolaan/pelanggan'])]
