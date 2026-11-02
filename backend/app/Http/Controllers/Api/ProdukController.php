@@ -4,27 +4,44 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ProdukLobster;
+use App\Services\PaymentProofStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProdukController extends Controller
 {
+    private function storeImage(Request $request): string
+    {
+        $storage = app(PaymentProofStorage::class);
+        if (! $storage->configured()) {
+            abort_if(app()->isProduction(), 503, 'Konfigurasi penyimpanan gambar Supabase belum lengkap.');
+
+            return $request->file('gambar')->store('produk', 'public');
+        }
+        $file = $request->file('gambar');
+        $path = $file->hashName('produk');
+        $bucket = config('services.supabase.product_bucket');
+        $storage->upload($path, $file, $bucket);
+
+        return rtrim(config('services.supabase.url'), '/').'/storage/v1/object/public/'.rawurlencode($bucket).'/'.$path;
+    }
+
     private function rules(): array
     {
         return [
-            'id_kategori'     => 'required|exists:kategori,id_kategori',
-            'nama_produk'     => 'required|string|max:100',
-            'satuan'          => 'required|in:kg,paket',
-            'deskripsi'       => 'nullable|string',
-            'ukuran'          => 'nullable|string|max:50',
-            'harga'           => 'required|integer|min:0',
-            'harga_usd'       => 'nullable|numeric|min:0',
-            'stok'            => 'required|numeric|min:0',
-            'moq_restoran'    => 'required_if:satuan,kg|nullable|numeric|min:1',
+            'id_kategori' => 'required|exists:kategori,id_kategori',
+            'nama_produk' => 'required|string|max:100',
+            'satuan' => 'required|in:kg,paket',
+            'deskripsi' => 'nullable|string',
+            'ukuran' => 'nullable|string|max:50',
+            'harga' => 'required|integer|min:0',
+            'harga_usd' => 'nullable|numeric|min:0',
+            'stok' => 'required|numeric|min:0',
+            'moq_restoran' => 'required_if:satuan,kg|nullable|numeric|min:1',
             'moq_luar_negeri' => 'required_if:satuan,kg|nullable|numeric|min:1',
-            'gambar'          => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
-            'hapus_foto'      => 'nullable|boolean',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+            'hapus_foto' => 'nullable|boolean',
         ];
     }
 
@@ -54,7 +71,7 @@ class ProdukController extends Controller
             $data['harga_usd'] = null;
         }
         if ($request->hasFile('gambar')) {
-            $data['gambar'] = $request->file('gambar')->store('produk', 'public');
+            $data['gambar'] = $this->storeImage($request);
         } else {
             $data['gambar'] = null;
         }
@@ -62,7 +79,7 @@ class ProdukController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Produk ditambahkan',
-            'data'    => ProdukLobster::create($data),
+            'data' => ProdukLobster::create($data),
         ], 201);
     }
 
@@ -83,7 +100,7 @@ class ProdukController extends Controller
             if ($produk->gambar) {
                 Storage::disk('public')->delete($produk->gambar);
             }
-            $data['gambar'] = $request->file('gambar')->store('produk', 'public');
+            $data['gambar'] = $this->storeImage($request);
         } else {
             unset($data['gambar']); // tanpa file baru, gambar lama tetap
         }
@@ -93,7 +110,7 @@ class ProdukController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Produk diperbarui',
-            'data'    => $produk,
+            'data' => $produk,
         ]);
     }
 
@@ -118,7 +135,7 @@ class ProdukController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menghapus produk: ' . $e->getMessage(),
+                'message' => 'Gagal menghapus produk: '.$e->getMessage(),
             ], 422);
         }
     }

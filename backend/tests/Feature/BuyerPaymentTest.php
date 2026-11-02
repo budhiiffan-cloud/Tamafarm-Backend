@@ -20,7 +20,7 @@ class BuyerPaymentTest extends TestCase
         $user = User::where('username', 'pembeli_andi')->firstOrFail();
         $customer = DB::table('pelanggan')->where('id_user', $user->id_user)->first();
         $this->actingAs($user, 'sanctum');
-        config(['services.midtrans.server_key' => 'sandbox-test-key', 'services.midtrans.dp_percent' => 50]);
+        config(['services.midtrans.server_key' => 'sandbox-test-key', 'services.midtrans.signature_key' => 'signature-test-key', 'services.midtrans.dp_percent' => 50]);
         Http::preventStrayRequests();
 
         return DB::table('pesanan')->insertGetId([
@@ -42,7 +42,7 @@ class BuyerPaymentTest extends TestCase
 
     private function notification(string $transaction = 'TEST-dp'): array
     {
-        return ['order_id' => $transaction, 'status_code' => '200', 'gross_amount' => '50000.00', 'signature_key' => hash('sha512', $transaction.'20050000.00sandbox-test-key')];
+        return ['order_id' => $transaction, 'status_code' => '200', 'gross_amount' => '50000.00', 'signature_key' => hash('sha512', $transaction.'20050000.00signature-test-key')];
     }
 
     private function remotePayload(string $state = 'settlement', string $transaction = 'TEST-dp'): array

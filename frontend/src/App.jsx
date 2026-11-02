@@ -19,6 +19,7 @@ import Konsultasi from './pages/panel/Konsultasi'
 import Dashboard from './pages/panel/Dashboard'
 import Penawaran from './pages/panel/Penawaran'
 import Laporan from './pages/panel/Laporan'
+import Pelanggan from './pages/panel/Pelanggan'
 
 function PanelIndex() {
   const { user } = useAuth()
@@ -59,6 +60,7 @@ export default function App() {
       >
         <Route index element={<PanelIndex />} />
         <Route path="dashboard" element={<Dashboard />} />
+        <Route path="pelanggan" element={<RequireRole roles={['admin', 'pemilik']}><Pelanggan /></RequireRole>} />
         <Route path="produk" element={<RequireRole roles={['admin']}><Produk /></RequireRole>} />
         <Route path="kategori" element={<RequireRole roles={['admin']}><Kategori /></RequireRole>} />
         <Route path="pesanan" element={<RequireRole roles={['admin']}><Pesanan /></RequireRole>} />

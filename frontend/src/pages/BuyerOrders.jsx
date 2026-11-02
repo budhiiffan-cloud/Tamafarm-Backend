@@ -8,7 +8,8 @@ import { rupiah } from '../lib/format'
 export default function BuyerOrders() {
   const { user, loading: authLoading } = useAuth()
   const [page, setPage] = useState(1)
-  const { data, loading, error, reload } = useFetch(user?.role === 'pelanggan' ? `/pembeli/pesanan?page=${page}` : null)
+  const [category, setCategory] = useState('')
+  const { data, loading, error, reload } = useFetch(user?.role === 'pelanggan' ? `/pembeli/pesanan?page=${page}&kategori=${category}` : null)
   const [code, setCode] = useState('')
   const [token, setToken] = useState('')
   const navigate = useNavigate()
@@ -23,6 +24,11 @@ export default function BuyerOrders() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+      {user?.role === 'pelanggan' && <label className="block text-sm font-semibold">Riwayat Pesanan
+        <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1) }} className="ml-3 rounded-xl border border-slate-200 bg-white p-2">
+          <option value="">Semua pesanan</option><option value="aktif">Aktif</option><option value="selesai">Lunas</option><option value="dibatalkan">Ditolak / Dibatalkan</option>
+        </select>
+      </label>}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
           Pesanan Saya

@@ -9,11 +9,13 @@ return [
     ],
 
     'payment_simulation' => (bool) env('PAYMENT_SIMULATION', false),
+    'bootstrap_owner_password' => env('BOOTSTRAP_OWNER_PASSWORD'),
 
     'supabase' => [
         'url' => env('SUPABASE_URL'),
         'server_key' => env('SUPABASE_SERVER_KEY'),
         'proof_bucket' => env('SUPABASE_PROOF_BUCKET', 'bukti-pembayaran'),
+        'product_bucket' => env('SUPABASE_PRODUCT_BUCKET', 'produk'),
     ],
     'transfer' => [
         'bank' => env('TRANSFER_BANK'),
@@ -22,6 +24,7 @@ return [
     ],
 
     'midtrans' => [
+        'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'dp_percent' => (int) env('MIDTRANS_DP_PERCENT', 50),
     ],

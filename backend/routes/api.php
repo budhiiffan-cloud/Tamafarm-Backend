@@ -60,6 +60,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('role:admin,pemilik')->group(function () {
         Route::get('/pengelolaan/dashboard', [DashboardController::class, 'index']);
+        Route::get('/pengelolaan/laporan', [AdminOrderController::class, 'report']);
+        Route::get('/pengelolaan/pelanggan', [AdminOrderController::class, 'customers']);
+        Route::get('/pengelolaan/pelanggan/{customer}/pesanan', [AdminOrderController::class, 'customerHistory'])->whereNumber('customer');
         Route::get('/pengelolaan/pesanan', [AdminOrderController::class, 'index']);
     });
 
