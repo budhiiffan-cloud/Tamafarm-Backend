@@ -27,7 +27,7 @@ class PaymentController extends Controller
     private function remoteStatus(string $transaction): ?array
     {
         try {
-            $response = Http::withBasicAuth($this->serverKey(), '')->acceptJson()->connectTimeout(5)->timeout(15)
+            $response = Http::withBasicAuth($this->serverKey(), '')->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(5)->timeout(15)
                 ->get('https://api.sandbox.midtrans.com/v2/'.rawurlencode($transaction).'/status');
         } catch (ConnectionException) {
             abort(502, 'Midtrans belum dapat dihubungi. Coba lagi nanti.');
@@ -107,7 +107,7 @@ class PaymentController extends Controller
             $transaction = $order->kode_pesanan.'-'.$data['jenis'].'-'.Str::random(8);
             $customer = json_decode($order->data_pengiriman, true);
             try {
-                $response = Http::withBasicAuth($key, '')->acceptJson()->connectTimeout(5)->timeout(15)
+                $response = Http::withBasicAuth($key, '')->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(5)->timeout(15)
                     ->post('https://app.sandbox.midtrans.com/snap/v1/transactions', [
                         'transaction_details' => ['order_id' => $transaction, 'gross_amount' => $amount],
                         'customer_details' => ['first_name' => $customer['nama'] ?? 'Pembeli', 'phone' => $customer['no_hp'] ?? ''],

@@ -24,8 +24,8 @@ Route::post('/pesanan', [BuyerOrderController::class, 'store'])->middleware('thr
 Route::get('/pesanan/{code}', [BuyerOrderController::class, 'show'])->middleware('throttle:60,1');
 Route::post('/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
 Route::post('/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
-Route::post('/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:10,1');
-Route::post('/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:10,1');
+Route::post('/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:60,1');
+Route::post('/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:60,1');
 Route::post('/midtrans/notification', [PaymentController::class, 'webhook']);
 Route::post('/konsultasi/mulai', [ConsultationController::class, 'start'])->middleware('throttle:30,1');
 Route::get('/konsultasi/{id}', [ConsultationController::class, 'messages'])->middleware('throttle:120,1');
@@ -54,8 +54,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pembeli/pesanan/{code}/bukti/{payment}', [ManualPaymentController::class, 'show'])->middleware('throttle:30,1');
         Route::post('/pembeli/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
         Route::post('/pembeli/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
-        Route::post('/pembeli/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:10,1');
-        Route::post('/pembeli/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:10,1');
+        Route::post('/pembeli/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:60,1');
+        Route::post('/pembeli/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:60,1');
     });
 
     Route::middleware('role:admin,pemilik')->group(function () {
