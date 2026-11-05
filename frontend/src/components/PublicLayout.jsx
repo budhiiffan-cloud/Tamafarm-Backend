@@ -17,63 +17,15 @@ export default function PublicLayout() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Track active section automatically during smooth scroll
   useEffect(() => {
-    if (location.pathname === '/konsultasi') {
-      setActiveNav('konsultasi')
-      return
-    }
-    if (location.pathname === '/keranjang') {
-      setActiveNav('keranjang')
-      return
-    }
-    if (location.pathname === '/pesanan') {
-      setActiveNav('pesanan')
-      return
-    }
-    if (location.pathname !== '/') {
-      setActiveNav('')
-      return
-    }
-
-    const handleScroll = () => {
-      const scrollPos = window.scrollY + 160
-      const produkEl = document.getElementById('produk')
-      const tentangEl = document.getElementById('tentang')
-
-      if (tentangEl && scrollPos >= tentangEl.offsetTop) {
-        setActiveNav('tentang')
-      } else if (produkEl && scrollPos >= produkEl.offsetTop) {
-        setActiveNav('produk')
-      } else {
-        setActiveNav('beranda')
-      }
-    }
-
-    handleScroll()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    const path = location.pathname
+    setActiveNav(path.startsWith('/produk') ? 'produk' : path === '/tentang' ? 'tentang' : path === '/' ? 'beranda' : path.slice(1))
+    window.scrollTo(0, 0)
   }, [location.pathname])
 
   const goToSection = (sectionId) => {
     setMobileMenuOpen(false)
-    if (!sectionId) {
-      if (location.pathname !== '/') {
-        navigate('/')
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
-      return
-    }
-
-    if (location.pathname !== '/') {
-      navigate(`/#${sectionId}`)
-    } else {
-      const el = document.getElementById(sectionId)
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' })
-      }
-    }
+    navigate(sectionId ? `/${sectionId}` : '/')
   }
 
   const navButtonClass = (section) => {

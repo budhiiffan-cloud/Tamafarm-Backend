@@ -37,10 +37,12 @@ export function Price({ produk, large }) {
 
 export default function ProductCard({ produk }) {
   const habis = Number(produk.stok) <= 0
+  const Card = habis ? 'div' : Link
   return (
-    <Link
-      to={`/produk/${produk.id_produk}`}
-      className="group flex flex-col overflow-hidden rounded-md border border-mist bg-white transition-colors hover:border-tank"
+    <Card
+      aria-disabled={habis || undefined}
+      to={habis ? undefined : `/produk/${produk.id_produk}`}
+      className={`${habis ? 'opacity-60 cursor-not-allowed' : ''} group flex flex-col overflow-hidden rounded-md border border-mist bg-white transition-colors hover:border-tank`}
     >
       <ProductImage produk={produk} className="aspect-[4/3] w-full" />
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -56,6 +58,6 @@ export default function ProductCard({ produk }) {
           {habis ? 'Stok habis' : `Stok ${qty(produk.stok)} ${produk.satuan}`}
         </p>
       </div>
-    </Link>
+    </Card>
   )
 }

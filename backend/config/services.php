@@ -2,6 +2,12 @@
 
 return [
 
+    'rajaongkir' => [
+        'key' => env('RAJAONGKIR_API_KEY'),
+        'origin_id' => env('RAJAONGKIR_ORIGIN_ID'),
+        'origin_label' => 'Perak Utara, Pabean Cantian, Surabaya 60165',
+    ],
+
     'firebase' => [
         'enabled' => (bool) env('FIREBASE_ENABLED', false),
         'project_id' => env('FIREBASE_PROJECT_ID', 'tamafarm-f6191'),
