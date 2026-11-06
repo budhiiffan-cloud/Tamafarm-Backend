@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+﻿import { Navigate, Route, Routes } from 'react-router-dom'
 import PublicLayout from './components/PublicLayout'
 import RequireRole from './components/RequireRole'
 import { homeFor, useAuth } from './context/AuthContext'
@@ -21,6 +21,7 @@ import Dashboard from './pages/panel/Dashboard'
 import Penawaran from './pages/panel/Penawaran'
 import Laporan from './pages/panel/Laporan'
 import Pelanggan from './pages/panel/Pelanggan'
+import PaymentSimulator from './pages/PaymentSimulator'
 
 function PanelIndex() {
   const { user } = useAuth()
@@ -87,6 +88,7 @@ export default function App() {
 
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Login defaultRegister={true} />} />
+      <Route path="/simulasi-pembayaran/:transaction" element={<PaymentSimulator />} />
 
       <Route
         path="/panel"
@@ -112,3 +114,4 @@ export default function App() {
     </Routes>
   )
 }
+

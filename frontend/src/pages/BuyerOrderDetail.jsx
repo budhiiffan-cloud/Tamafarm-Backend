@@ -163,7 +163,7 @@ export default function BuyerOrderDetail() {
                     : 'bg-slate-100 text-slate-400'
                 }`}
               >
-                {st.done ? '✓' : i + 1}
+                {st.done ? 'âœ“' : i + 1}
               </div>
               <span className={`text-xs ${st.done ? 'font-bold text-slate-900' : 'text-slate-400'}`}>
                 {st.label}
@@ -245,6 +245,20 @@ export default function BuyerOrderDetail() {
 
       {fullyPaid && <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-800">Pembayaran sudah lunas. Tidak ada pembayaran tambahan yang diperlukan.</div>}
 
+      {dpPaid && !fullyPaid && (
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-900 flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0">
+            ✓
+          </div>
+          <div>
+            <p className="font-bold text-blue-950">DP 50% Berhasil Dibayar</p>
+            <p className="text-blue-800 text-[11px] mt-0.5">
+              Pesanan sedang dipersiapkan oleh tim Tamafarm. Anda dapat melakukan pelunasan sisa tagihan sekarang atau saat pesanan siap dikirim.
+            </p>
+          </div>
+        </div>
+      )}
+
       {canPayBalance && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -315,7 +329,7 @@ export default function BuyerOrderDetail() {
               <div>
                 <p className="font-bold text-slate-900">{item.nama_produk}</p>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  {qty(item.jumlah)} {item.satuan} × {rupiah(item.harga_satuan)}
+                  {qty(item.jumlah)} {item.satuan} Ã— {rupiah(item.harga_satuan)}
                 </p>
               </div>
               <span className="font-bold text-slate-900">{rupiah(item.subtotal)}</span>
@@ -345,3 +359,4 @@ export default function BuyerOrderDetail() {
     </div>
   )
 }
+

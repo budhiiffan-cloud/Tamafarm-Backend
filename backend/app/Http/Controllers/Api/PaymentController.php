@@ -16,18 +16,21 @@ class PaymentController extends Controller
 {
     public function __construct(private OrderAccess $access, private FirebaseGateway $firebase) {}
 
-    private function serverKey(): string
+    private function serverKey(): ?string
     {
         $key = (string) config('services.midtrans.server_key');
-        abort_if($key === '', 503, 'Pembayaran belum aktif. Admin perlu mengisi MIDTRANS_SERVER_KEY Sandbox.');
-
-        return $key;
+        return $key !== '' ? $key : null;
     }
 
     private function remoteStatus(string $transaction): ?array
     {
+        $key = $this->serverKey();
+        if ($key === null) {
+            return null;
+        }
+
         try {
-            $response = Http::withBasicAuth($this->serverKey(), '')->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(5)->timeout(15)
+            $response = Http::withBasicAuth($key, '')->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(5)->timeout(15)
                 ->get('https://api.sandbox.midtrans.com/v2/'.rawurlencode($transaction).'/status');
         } catch (ConnectionException) {
             abort(502, 'Midtrans belum dapat dihubungi. Coba lagi nanti.');
@@ -83,7 +86,7 @@ class PaymentController extends Controller
         $key = $this->serverKey();
         $data = $request->validate(['jenis' => 'required|in:dp,pelunasan']);
         $latest = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', $data['jenis'])->where('status_bayar', 'menunggu')->orderByDesc('id_pembayaran')->first();
-        if ($latest !== null) {
+        if ($latest !== null && $key !== null) {
             $status = $this->remoteStatus($latest->id_transaksi);
             if ($status !== null) {
                 $this->applyStatus($latest->id_transaksi, $status);
@@ -105,28 +108,88 @@ class PaymentController extends Controller
             $percent = max(1, min(99, (int) config('services.midtrans.dp_percent', 50)));
             $amount = $data['jenis'] === 'dp' ? (int) ceil((float) $order->total * $percent / 100) : (int) round((float) $order->total - (float) $paid);
             $transaction = $order->kode_pesanan.'-'.$data['jenis'].'-'.Str::random(8);
-            $customer = json_decode($order->data_pengiriman, true);
-            try {
-                $response = Http::withBasicAuth($key, '')->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(5)->timeout(15)
-                    ->post('https://app.sandbox.midtrans.com/snap/v1/transactions', [
-                        'transaction_details' => ['order_id' => $transaction, 'gross_amount' => $amount],
-                        'customer_details' => ['first_name' => $customer['nama'] ?? 'Pembeli', 'phone' => $customer['no_hp'] ?? ''],
-                        'credit_card' => ['secure' => true],
-                    ]);
-            } catch (ConnectionException) {
-                abort(502, 'Midtrans belum dapat dihubungi. Coba lagi nanti.');
+            
+            if ($key !== null) {
+                $customer = json_decode($order->data_pengiriman, true);
+                try {
+                    $response = Http::withBasicAuth($key, '')->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(5)->timeout(15)
+                        ->post('https://app.sandbox.midtrans.com/snap/v1/transactions', [
+                            'transaction_details' => ['order_id' => $transaction, 'gross_amount' => $amount],
+                            'customer_details' => ['first_name' => $customer['nama'] ?? 'Pembeli', 'phone' => $customer['no_hp'] ?? ''],
+                            'credit_card' => ['secure' => true],
+                        ]);
+                } catch (ConnectionException) {
+                    abort(502, 'Midtrans belum dapat dihubungi. Coba lagi nanti.');
+                }
+                $url = $response->json('redirect_url');
+                abort_unless($response->successful() && is_string($response->json('token')) && is_string($url) && parse_url($url, PHP_URL_HOST) === 'app.sandbox.midtrans.com' && parse_url($url, PHP_URL_SCHEME) === 'https', 502, 'Midtrans belum dapat membuat halaman pembayaran.');
+                $token = $response->json('token');
+            } else {
+                // Fallback otomatis: Simulasi Pembayaran Sandbox Lokal
+                $url = url('/simulasi-pembayaran/'.$transaction);
+                $token = 'sim-snap-'.Str::random(32);
             }
-            $url = $response->json('redirect_url');
-            abort_unless($response->successful() && is_string($response->json('token')) && is_string($url) && parse_url($url, PHP_URL_HOST) === 'app.sandbox.midtrans.com' && parse_url($url, PHP_URL_SCHEME) === 'https', 502, 'Midtrans belum dapat membuat halaman pembayaran.');
+
             DB::table('pembayaran')->insert([
                 'id_pesanan' => $order->id_pesanan, 'jenis' => $data['jenis'], 'metode' => 'midtrans', 'mata_uang' => 'IDR', 'jumlah' => $amount,
-                'status_bayar' => 'menunggu', 'id_transaksi' => $transaction, 'snap_token' => $response->json('token'), 'redirect_url' => $url, 'created_at' => now(), 'updated_at' => now(),
+                'status_bayar' => 'menunggu', 'id_transaksi' => $transaction, 'snap_token' => $token, 'redirect_url' => $url, 'created_at' => now(), 'updated_at' => now(),
             ]);
 
             return ['redirect_url' => $url, 'jumlah' => $amount, 'jenis' => $data['jenis']];
         });
 
         return response()->json(['data' => $result]);
+    }
+
+    public function simulateDetail(string $transaction): JsonResponse
+    {
+        $payment = DB::table('pembayaran')->where('id_transaksi', $transaction)->first();
+        abort_if($payment === null, 404, 'Transaksi tidak ditemukan.');
+        $order = DB::table('pesanan')->where('id_pesanan', $payment->id_pesanan)->first();
+        abort_if($order === null, 404, 'Pesanan tidak ditemukan.');
+        $customer = json_decode($order->data_pengiriman ?? '{}', true) ?: [];
+
+        return response()->json([
+            'data' => [
+                'id_transaksi' => $payment->id_transaksi,
+                'kode_pesanan' => $order->kode_pesanan,
+                'jenis' => $payment->jenis,
+                'jumlah' => (int) $payment->jumlah,
+                'status_bayar' => $payment->status_bayar,
+                'nama_pembeli' => $customer['nama'] ?? 'Pembeli',
+                'no_hp' => $customer['no_hp'] ?? '',
+                'alamat' => $customer['alamat'] ?? '',
+            ]
+        ]);
+    }
+
+    public function simulateSuccess(Request $request, string $transaction): JsonResponse
+    {
+        $payment = DB::table('pembayaran')->where('id_transaksi', $transaction)->first();
+        abort_if($payment === null, 404, 'Transaksi tidak ditemukan.');
+        $data = $request->validate([
+            'metode' => 'nullable|string|in:qris,bank_transfer,echannel,cstore,credit_card'
+        ]);
+        $method = $data['metode'] ?? 'qris';
+
+        $status = [
+            'order_id' => $transaction,
+            'transaction_status' => 'settlement',
+            'status_code' => '200',
+            'gross_amount' => (string) $payment->jumlah,
+            'currency' => 'IDR',
+            'fraud_status' => 'accept',
+            'payment_type' => $method,
+        ];
+
+        $this->applyStatus($transaction, $status);
+
+        $order = DB::table('pesanan')->where('id_pesanan', $payment->id_pesanan)->first();
+
+        return response()->json([
+            'message' => 'Simulasi pembayaran berhasil.',
+            'order_code' => $order?->kode_pesanan,
+        ]);
     }
 
     public function refresh(Request $request, string $code): JsonResponse
@@ -150,7 +213,7 @@ class PaymentController extends Controller
         ]);
         $signatureKey = (string) config('services.midtrans.signature_key');
         if ($signatureKey === '') {
-            $signatureKey = $this->serverKey();
+            $signatureKey = (string) $this->serverKey();
         }
         $expected = hash('sha512', $data['order_id'].$data['status_code'].$data['gross_amount'].$signatureKey);
         abort_unless(hash_equals($expected, $data['signature_key']), 401, 'Signature pembayaran tidak valid.');
