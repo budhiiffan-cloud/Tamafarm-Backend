@@ -40,21 +40,21 @@ export default function ProductDetail() {
 
   const handleAddToCart = () => {
     if (Number(p.stok) <= 0) return
-    addToCart(p, quantity)
     if (!user) {
       navigate('/login?from=/keranjang', { state: { from: '/keranjang' } })
       return
     }
+    addToCart(p, quantity)
     toast(`${quantity} ${p.satuan} ${p.nama_produk} berhasil dimasukkan ke keranjang!`)
   }
 
   const handleOrder = () => {
     if (Number(p.stok) <= 0) return
-    addToCart(p, quantity)
     if (!user) {
       navigate('/login?from=/checkout', { state: { from: '/checkout' } })
       return
     }
+    addToCart(p, quantity)
     navigate('/checkout')
   }
 
@@ -84,7 +84,7 @@ export default function ProductDetail() {
               <div className="text-center px-4 flex flex-col items-center">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-300 mb-2">
                   <path d="m21 16-4-4a2 2 0 0 0-2.8 0L4 22" />
-                  <circle cx="9" cy="9" r="2" />
+                  <circle cx="9" cy="21" r="2" />
                   <rect width="18" height="18" x="3" y="3" rx="2" />
                 </svg>
                 <span className="uppercase text-xs tracking-widest text-slate-400 font-medium">Foto Produk Lobster</span>

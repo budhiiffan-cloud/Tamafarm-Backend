@@ -103,7 +103,7 @@ export default function PublicLayout() {
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
               </svg>
               <span>Keranjang</span>
-              {totalItemsCount > 0 && (
+              {user && totalItemsCount > 0 && (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white text-[#dc4c3e] text-[11px] font-extrabold px-1.5 shadow-xs">
                   {totalItemsCount}
                 </span>
@@ -152,7 +152,7 @@ export default function PublicLayout() {
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
               </svg>
               <span>Keranjang</span>
-              {totalItemsCount > 0 && (
+              {user && totalItemsCount > 0 && (
                 <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white text-[#dc4c3e] text-[10px] font-bold px-1">
                   {totalItemsCount}
                 </span>
