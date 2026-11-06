@@ -46,17 +46,63 @@ class ProdukController extends Controller
         ];
     }
 
+    private function getBestSellerIds(): array
+    {
+        $topIds = DB::table('detail_pesanan as detail')
+            ->join('pesanan as orders', 'orders.id_pesanan', '=', 'detail.id_pesanan')
+            ->whereNotIn('orders.status_pesanan', ['ditolak', 'dibatalkan'])
+            ->whereNotNull('detail.id_produk')
+            ->select('detail.id_produk')
+            ->selectRaw('COUNT(DISTINCT orders.id_pesanan) as purchase_count')
+            ->groupBy('detail.id_produk')
+            ->orderByDesc('purchase_count')
+            ->limit(3)
+            ->pluck('id_produk')
+            ->toArray();
+
+        if (empty($topIds)) {
+            $topIds = ProdukLobster::whereIn('nama_produk', [
+                'Lobster Air Tawar Medium',
+                'Paket Kemitraan Pemula',
+            ])->pluck('id_produk')->toArray();
+        }
+
+        return $topIds;
+    }
+
     public function index()
     {
+        $bestSellerIds = $this->getBestSellerIds();
+
+        $products = ProdukLobster::with('kategori')->latest()->get()->map(function ($p) use ($bestSellerIds) {
+            $p->is_best_seller = in_array($p->id_produk, $bestSellerIds, true);
+            return $p;
+        });
+
         return response()->json([
             'success' => true,
-            'data' => ProdukLobster::with('kategori')->latest()->get(),
+            'data' => $products,
         ]);
     }
 
     public function popular(): JsonResponse
     {
-        return $this->recommendations();
+        $res = $this->recommendations();
+        $products = $res->getData(true)['data'] ?? [];
+
+        if (empty($products)) {
+            $bestSellerIds = $this->getBestSellerIds();
+            $products = ProdukLobster::with('kategori')
+                ->whereIn('id_produk', $bestSellerIds)
+                ->get()
+                ->map(function ($p) {
+                    $p->is_best_seller = true;
+                    return $p;
+                })
+                ->toArray();
+        }
+
+        return response()->json(['data' => $products]);
     }
 
     public function frequent(Request $request): JsonResponse
@@ -88,13 +134,20 @@ class ProdukController extends Controller
             ->joinSub($sales, 'sales', 'sales.id_produk', '=', 'produk_lobster.id_produk')
             ->select('produk_lobster.*')
             ->orderByDesc('sales.purchase_count')->orderBy('produk_lobster.id_produk')
-            ->limit(4)->get();
+            ->limit(4)->get()
+            ->map(function ($p) {
+                $p->is_best_seller = true;
+                return $p;
+            });
 
         return response()->json(['data' => $products]);
     }
 
     public function show(ProdukLobster $produk)
     {
+        $bestSellerIds = $this->getBestSellerIds();
+        $produk->is_best_seller = in_array($produk->id_produk, $bestSellerIds, true);
+
         return response()->json([
             'success' => true,
             'data' => $produk->load('kategori'),
@@ -142,7 +195,7 @@ class ProdukController extends Controller
             }
             $data['gambar'] = $this->storeImage($request);
         } else {
-            unset($data['gambar']); // tanpa file baru, gambar lama tetap
+            unset($data['gambar']);
         }
 
         $produk->update($data);
@@ -162,8 +215,6 @@ class ProdukController extends Controller
                     Storage::disk('public')->delete($produk->gambar);
                 }
 
-                // Jika produk ini pernah dipesan, set id_produk menjadi null di detail_pesanan
-                // agar riwayat transaksi tetap terjaga tanpa terhalang foreign key constraint
                 DB::table('detail_pesanan')
                     ->where('id_produk', $produk->id_produk)
                     ->update(['id_produk' => null]);

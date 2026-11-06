@@ -52,6 +52,13 @@ export default function ProductCard({ produk }) {
           </span>
         )}
 
+        {/* Best Seller Badge */}
+        {produk.is_best_seller && (
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md">
+            <span>★</span> Best Seller
+          </span>
+        )}
+
         {/* Stock Badge */}
         {habis ? (
           <span className="absolute top-3 right-3 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">

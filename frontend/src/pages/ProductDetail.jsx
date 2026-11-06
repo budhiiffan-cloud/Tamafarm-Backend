@@ -96,9 +96,16 @@ export default function ProductDetail() {
         {/* Right: Product Info & Actions */}
         <div className="lg:col-span-6 space-y-6">
           <div>
+            <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[#dc4c3e] uppercase tracking-wider">
               {p.kategori?.nama_kategori || 'Lobster Hidup'}
             </span>
+            {p.is_best_seller && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-xs">
+                <span>★</span> Best Seller
+              </span>
+            )}
+          </div>
             <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               {p.nama_produk}
             </h1>
