@@ -16,3 +16,5 @@ backend/public/storage
 .build-temp
 output
 tmp
+
+**/storage/app/public/*

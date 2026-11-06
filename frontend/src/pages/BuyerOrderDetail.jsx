@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { guestOrders, orderHeaders, statusLabel } from '../lib/orders'
 import { rupiah, qty } from '../lib/format'
+import ShipmentTracking from '../components/ShipmentTracking'
 import { useAuth } from '../context/AuthContext'
 
 export default function BuyerOrderDetail() {
@@ -18,6 +19,7 @@ export default function BuyerOrderDetail() {
       const response = await api.get(`/pesanan/${code}`, orderHeaders(token))
       setOrder(response.data)
       setError('')
+      return response.data
     } catch (err) {
       setError(err.message)
     }
@@ -29,6 +31,19 @@ export default function BuyerOrderDetail() {
       load()
     }
   }, [load, authLoading, user])
+
+  useEffect(() => {
+    if (authLoading) return
+    const refreshVisible = () => { if (document.visibilityState === 'visible') load() }
+    const timer = window.setInterval(refreshVisible, 15000)
+    window.addEventListener('focus', refreshVisible)
+    document.addEventListener('visibilitychange', refreshVisible)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshVisible)
+      document.removeEventListener('visibilitychange', refreshVisible)
+    }
+  }, [authLoading, load])
 
   async function decision(keputusan) {
     setBusy(true)
@@ -55,7 +70,9 @@ export default function BuyerOrderDetail() {
       const url = new URL(response.data.redirect_url)
       window.location.assign(url.href)
     } catch (err) {
-      setError(err.message)
+      const latest = await load()
+      const paid = latest && (latest.status_pesanan === 'lunas' || Number(latest.total_dibayar || 0) >= Number(latest.total))
+      if (!paid) setError(err.message)
       setBusy(false)
     }
   }
@@ -85,10 +102,11 @@ export default function BuyerOrderDetail() {
   const isWaitingOffer = order.status_penawaran === 'menunggu'
   const isOfferAccepted = order.status_penawaran === 'diterima'
   const remainingPayment = Math.max(0, Number(order.total) - Number(order.total_dibayar || 0))
+  const fullyPaid = order.status_pesanan === 'lunas' || remainingPayment === 0
   const shipmentReceived = order.pengiriman?.status_pengiriman === 'diterima'
   const isShipped = order.pengiriman?.status_pengiriman === 'dikirim' || shipmentReceived
   const isCompleted = shipmentReceived && remainingPayment === 0
-  const canPayBalance = isOfferAccepted && dpPaid && remainingPayment > 0
+  const canPayBalance = isOfferAccepted && dpPaid && !fullyPaid && remainingPayment > 0
     && !order.simulasi_pembayaran && !['ditolak', 'dibatalkan'].includes(order.status_pesanan)
 
   // Stepper steps calculation
@@ -202,7 +220,7 @@ export default function BuyerOrderDetail() {
 
       {/* Payment Midtrans Card (Product Backlog #8, #22) */}
       {order.simulasi_pembayaran && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">Pembayaran simulasi untuk uji coba. Tidak perlu transfer uang. Unggah contoh bukti melalui aplikasi Tamafarm dan tunggu verifikasi admin.</div>}
-      {isOfferAccepted && !dpPaid && !order.simulasi_pembayaran && (
+      {isOfferAccepted && !dpPaid && !fullyPaid && !order.simulasi_pembayaran && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
@@ -220,10 +238,12 @@ export default function BuyerOrderDetail() {
             disabled={busy}
             className="rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-6 py-3 text-xs font-semibold text-white shadow-xs transition-colors shrink-0 cursor-pointer"
           >
-            Bayar via Midtrans
+            Bayar
           </button>
         </div>
       )}
+
+      {fullyPaid && <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-800">Pembayaran sudah lunas. Tidak ada pembayaran tambahan yang diperlukan.</div>}
 
       {canPayBalance && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -238,7 +258,7 @@ export default function BuyerOrderDetail() {
             disabled={busy}
             className="rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-6 py-3 text-xs font-semibold text-white shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
           >
-            {busy ? 'Memproses...' : 'Bayar Pelunasan via Midtrans'}
+            {busy ? 'Memproses...' : 'Bayar'}
           </button>
         </div>
       )}
@@ -264,6 +284,7 @@ export default function BuyerOrderDetail() {
             </div>
           </div>
 
+          <ShipmentTracking key={`${code}-${order.pengiriman.no_resi}`} code={code} token={token} />
           {order.pengiriman.status_pengiriman === 'dikirim' && (
             <div className="pt-3 border-t border-slate-100 flex justify-end">
               <button

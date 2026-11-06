@@ -11,13 +11,19 @@ use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\ManualPaymentController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProdukController;
+use App\Http\Controllers\Api\ShippingController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/pengiriman/tujuan', [ShippingController::class, 'destinations'])->middleware('throttle:15,1');
+Route::post('/pengiriman/ongkir', [ShippingController::class, 'costs'])->middleware('throttle:10,1');
+Route::get('/pesanan/{code}/lacak', [ShippingController::class, 'tracking'])->middleware('throttle:10,1');
 
 // Publik
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:60,1');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:60,1');
 Route::post('/lupa-password', [AuthController::class, 'lupaPassword'])->middleware('throttle:30,1');
+Route::get('/produk-terlaris', [ProdukController::class, 'popular']);
 Route::get('/produk', [ProdukController::class, 'index']);
 Route::get('/produk/{produk}', [ProdukController::class, 'show']);
 Route::post('/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:10,1');
@@ -42,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/pembeli/firebase/session', [FirebaseController::class, 'session'])->middleware('throttle:10,1');
         Route::post('/pembeli/firebase/perangkat', [FirebaseController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('/pembeli/firebase/perangkat', [FirebaseController::class, 'destroy'])->middleware('throttle:30,1');
+        Route::get('/pembeli/produk-sering-dibeli', [ProdukController::class, 'frequent']);
         Route::get('/pembeli/profil', [BuyerProfileController::class, 'show']);
         Route::put('/pembeli/profil', [BuyerProfileController::class, 'update']);
         Route::get('/pembeli/pesanan', [BuyerOrderController::class, 'index']);

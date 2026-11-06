@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ProdukLobster;
 use App\Services\PaymentProofStorage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +52,45 @@ class ProdukController extends Controller
             'success' => true,
             'data' => ProdukLobster::with('kategori')->latest()->get(),
         ]);
+    }
+
+    public function popular(): JsonResponse
+    {
+        return $this->recommendations();
+    }
+
+    public function frequent(Request $request): JsonResponse
+    {
+        $customerId = DB::table('pelanggan')->where('id_user', $request->user()->id_user)->value('id_pelanggan');
+        if ($customerId === null) {
+            return response()->json(['data' => []]);
+        }
+
+        return $this->recommendations((int) $customerId);
+    }
+
+    private function recommendations(?int $customerId = null): JsonResponse
+    {
+        $sales = DB::table('detail_pesanan as detail')
+            ->join('pesanan as orders', 'orders.id_pesanan', '=', 'detail.id_pesanan')
+            ->whereNotIn('orders.status_pesanan', ['ditolak', 'dibatalkan'])
+            ->whereExists(function ($query) {
+                $query->selectRaw('1')->from('pembayaran as payments')
+                    ->whereColumn('payments.id_pesanan', 'orders.id_pesanan')
+                    ->where('payments.status_bayar', 'dibayar');
+            })
+            ->when($customerId !== null, fn ($query) => $query->where('orders.id_pelanggan', $customerId))
+            ->whereNotNull('detail.id_produk')
+            ->select('detail.id_produk')
+            ->selectRaw('COUNT(DISTINCT orders.id_pesanan) as purchase_count')
+            ->groupBy('detail.id_produk');
+        $products = ProdukLobster::with('kategori')
+            ->joinSub($sales, 'sales', 'sales.id_produk', '=', 'produk_lobster.id_produk')
+            ->select('produk_lobster.*')
+            ->orderByDesc('sales.purchase_count')->orderBy('produk_lobster.id_produk')
+            ->limit(4)->get();
+
+        return response()->json(['data' => $products]);
     }
 
     public function show(ProdukLobster $produk)

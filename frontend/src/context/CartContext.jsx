@@ -22,6 +22,7 @@ export function CartProvider({ children }) {
   }, [items])
 
   const addToCart = (product, quantity = 1) => {
+    if (Number(product.stok) <= 0) return
     const qtyToAdd = Math.max(1, Number(quantity) || 1)
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.id_produk === product.id_produk)

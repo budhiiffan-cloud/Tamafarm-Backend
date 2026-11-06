@@ -7,6 +7,7 @@ use App\Services\FirebaseGateway;
 use App\Services\OrderAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -87,6 +88,8 @@ class BuyerOrderController extends Controller
             'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
             'negara' => 'nullable|string|max:50',
             'tipe_pembeli' => 'nullable|string|in:perorangan,restoran,luar_negeri',
+            'shipping_quote_id' => 'nullable|string|size:48',
+            'shipping_destination_label' => 'nullable|string|max:300',
             'catatan' => 'nullable|string|max:2000',
             'items' => 'required|array|min:1|max:50',
             'items.*.id_produk' => 'required|integer|distinct|exists:produk_lobster,id_produk',
@@ -100,11 +103,20 @@ class BuyerOrderController extends Controller
             $data['tipe_pembeli'] = 'perorangan';
         }
 
+        $quote = ! empty($data['shipping_quote_id']) ? Cache::get('rajaongkir:quote:'.$data['shipping_quote_id']) : null;
+        if (! empty($data['shipping_quote_id']) && $quote === null) {
+            throw ValidationException::withMessages(['shipping_quote_id' => 'Estimasi ongkir kedaluwarsa. Silakan cek ongkir kembali.']);
+        }
+        $data['shipping_estimate'] = $quote;
         $token = Str::random(64);
 
         $code = DB::transaction(function () use ($data, $user, $token): string {
             $profile = array_intersect_key($data, array_flip(['nama', 'no_hp', 'alamat', 'negara', 'tipe_pembeli']));
             $shipping = $profile;
+            if ($data['shipping_estimate'] !== null) {
+                $shipping['estimasi_ongkir'] = $data['shipping_estimate'];
+                $shipping['tujuan_ongkir'] = $data['shipping_destination_label'] ?? '';
+            }
             if (isset($data['latitude'], $data['longitude'])) {
                 $shipping['latitude'] = (float) $data['latitude'];
                 $shipping['longitude'] = (float) $data['longitude'];

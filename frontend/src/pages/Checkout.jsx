@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext'
 import { api } from '../lib/api'
 import { useFetch } from '../lib/useFetch'
 import { rupiah, qty, getGambarUrl } from '../lib/format'
+import ShippingCalculator from '../components/ShippingCalculator'
 import { rememberOrder } from '../lib/orders'
 
 export default function Checkout() {
@@ -29,6 +30,8 @@ export default function Checkout() {
     jumlah: String(initialQty),
     catatan: '',
   })
+  const [shippingQuote, setShippingQuote] = useState(null)
+  useEffect(() => { setShippingQuote(null) }, [form.negara, form.jumlah, cartItems])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const navigate = useNavigate()
@@ -64,7 +67,7 @@ export default function Checkout() {
         <h2 className="text-xl font-bold text-slate-900 mb-2">Keranjang Belanja Kosong</h2>
         <p className="text-sm text-slate-500 mb-6">Pilih produk terlebih dahulu untuk melakukan checkout pesanan.</p>
         <Link
-          to="/#produk"
+          to="/produk"
           className="inline-flex items-center justify-center rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-6 py-2.5 text-xs font-semibold text-white shadow-xs"
         >
           Lihat Katalog Produk
@@ -117,6 +120,8 @@ export default function Checkout() {
       const result = await api.post('/pesanan', {
         ...profile,
         items: payloadItems,
+        shipping_quote_id: shippingQuote?.id,
+        shipping_destination_label: shippingQuote?.destination_label,
       })
 
       if (!isDirectCheckout) {
@@ -230,6 +235,8 @@ export default function Checkout() {
             />
           </div>
 
+          {form.negara.trim().toLowerCase() === 'indonesia' ? <ShippingCalculator key={`${form.jumlah}-${cartItems.map(i => `${i.id_produk}:${i.jumlah}`).join(',')}`} onSelect={setShippingQuote} /> : <p className="text-xs text-slate-500">Pengiriman luar negeri dikonfirmasi langsung oleh admin.</p>}
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
             <input
@@ -305,11 +312,11 @@ export default function Checkout() {
             </div>
             <div className="flex justify-between">
               <span>Biaya Pengiriman</span>
-              <span className="text-slate-500 italic">Dihitung pada Penawaran</span>
+              <span className="text-slate-500 italic">{shippingQuote ? `${rupiah(shippingQuote.cost)} (estimasi)` : 'Dihitung pada Penawaran'}</span>
             </div>
             <div className="pt-3 border-t border-slate-100 flex justify-between text-sm font-bold text-slate-900">
               <span>Total Estimasi Awal</span>
-              <span className="text-[#dc4c3e] text-base">{rupiah(totalCalculated)}</span>
+              <span className="text-[#dc4c3e] text-base">{rupiah(totalCalculated + (shippingQuote?.cost || 0))}</span>
             </div>
           </div>
 

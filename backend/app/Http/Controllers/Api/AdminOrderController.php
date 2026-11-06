@@ -13,9 +13,48 @@ class AdminOrderController extends Controller
 {
     public function __construct(private FirebaseGateway $firebase) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(['data' => DB::table('pesanan')->orderByDesc('id_pesanan')->paginate(20, ['kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran', 'mata_uang'])]);
+        $data = $request->validate([
+            'kategori' => 'nullable|in:aktif,selesai,dibatalkan,semua',
+            'q' => 'nullable|string|max:100',
+            'dari' => 'nullable|date_format:Y-m-d',
+            'sampai' => 'nullable|date_format:Y-m-d'.($request->filled('dari') ? '|after_or_equal:dari' : ''),
+        ]);
+        $orders = DB::table('pesanan')->select('pesanan.*')->selectRaw("CASE WHEN status_pesanan NOT IN ('ditolak', 'dibatalkan') AND EXISTS (SELECT 1 FROM pengiriman WHERE pengiriman.id_pesanan = pesanan.id_pesanan AND status_pengiriman = 'diterima') AND (SELECT COALESCE(SUM(jumlah), 0) FROM pembayaran WHERE pembayaran.id_pesanan = pesanan.id_pesanan AND status_bayar = 'dibayar') >= pesanan.total THEN 1 ELSE 0 END AS is_completed");
+        $query = DB::query()->fromSub($orders, 'orders');
+        if (! empty($data['q'])) {
+            $term = '%'.trim($data['q']).'%';
+            $query->where(function ($query) use ($term): void {
+                $query->where('kode_pesanan', 'like', $term)->orWhereExists(function ($query) use ($term): void {
+                    $query->selectRaw('1')->from('pelanggan')->whereColumn('pelanggan.id_pelanggan', 'orders.id_pelanggan')->where('pelanggan.nama', 'like', $term);
+                });
+            });
+        }
+        if (! empty($data['dari'])) {
+            $query->whereDate('tanggal', '>=', $data['dari']);
+        }
+        if (! empty($data['sampai'])) {
+            $query->whereDate('tanggal', '<=', $data['sampai']);
+        }
+        $counts = (clone $query)->selectRaw("COUNT(*) AS semua, COALESCE(SUM(CASE WHEN status_pesanan IN ('ditolak', 'dibatalkan') THEN 1 ELSE 0 END), 0) AS dibatalkan, COALESCE(SUM(is_completed), 0) AS selesai")->first();
+        $counts = ['semua' => (int) $counts->semua, 'dibatalkan' => (int) $counts->dibatalkan, 'selesai' => (int) $counts->selesai];
+        $counts['aktif'] = $counts['semua'] - $counts['dibatalkan'] - $counts['selesai'];
+        switch ($data['kategori'] ?? 'semua') {
+            case 'aktif':
+                $query->whereNotIn('status_pesanan', ['ditolak', 'dibatalkan'])->where('is_completed', 0);
+                break;
+            case 'selesai':
+                $query->where('is_completed', 1);
+                break;
+            case 'dibatalkan':
+                $query->whereIn('status_pesanan', ['ditolak', 'dibatalkan']);
+                break;
+        }
+        $page = $query->orderByDesc('id_pesanan')->paginate(20, ['kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran', 'mata_uang', 'is_completed'])->toArray();
+        $page['counts'] = $counts;
+
+        return response()->json(['data' => $page]);
     }
 
     public function report(): JsonResponse

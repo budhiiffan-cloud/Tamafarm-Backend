@@ -36,7 +36,7 @@ export default function Cart() {
             Anda belum menambahkan produk lobster atau paket budidaya ke keranjang.
           </p>
           <Link
-            to="/#produk"
+            to="/produk"
             className="inline-flex items-center justify-center rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] active:bg-[#b83325] active:scale-95 px-6 py-3 text-sm font-semibold text-white shadow-xs transition-all duration-200 cursor-pointer"
           >
             Mulai Belanja Sekarang
@@ -140,7 +140,7 @@ export default function Cart() {
 
             <div className="flex justify-between items-center pt-2">
               <Link
-                to="/#produk"
+                to="/produk"
                 className="text-xs font-semibold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5"
               >
                 ← Tambah Produk Lainnya

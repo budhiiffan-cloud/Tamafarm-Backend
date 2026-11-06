@@ -4,19 +4,31 @@ import { rupiah, qty } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { useFetch } from '../../lib/useFetch'
 import { PageHeader } from './PanelLayout'
+import ShippingCalculator from '../../components/ShippingCalculator'
 import DeliveryLocationLink from '../../components/DeliveryLocationLink'
 const OrderQrScanner = lazy(() => import('../../components/OrderQrScanner'))
 
 export default function Pesanan() {
   const [page, setPage] = useState(1)
-  const { data, loading, error, reload } = useFetch(`/pengelolaan/pesanan?page=${page}`)
+  const [category, setCategory] = useState('aktif')
+  const [q, setQ] = useState('')
+  const [search, setSearch] = useState('')
+  const [from, setFrom] = useState('')
+  const [until, setUntil] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => { setSearch(q.trim()); setPage(1) }, 350)
+    return () => clearTimeout(timer)
+  }, [q])
+  const params = new URLSearchParams({ page, kategori: category, q: search })
+  if (from) params.set('dari', from)
+  if (until) params.set('sampai', until)
+  const { data, loading, error, reload } = useFetch(`/pengelolaan/pesanan?${params}`)
   const [code, setCode] = useState(null)
   const [order, setOrder] = useState(null)
   const [offer, setOffer] = useState({ biaya_pengiriman: 0, catatan_penawaran: '', items: [] })
   const [shipment, setShipment] = useState({ kurir: '', no_resi: '' })
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
-  const [q, setQ] = useState('')
   const [proofUrl, setProofUrl] = useState('')
   const [verificationNotes, setVerificationNotes] = useState({})
 
@@ -33,7 +45,7 @@ export default function Pesanan() {
         if (off) return
         setOrder(r.data)
         setOffer({
-          biaya_pengiriman: Number(r.data.biaya_pengiriman || 0),
+          biaya_pengiriman: Number(r.data.versi_penawaran > 0 ? (r.data.biaya_pengiriman || 0) : (r.data.data_pengiriman?.estimasi_ongkir?.cost ?? r.data.biaya_pengiriman ?? 0)),
           catatan_penawaran: r.data.catatan_penawaran || '',
           items: r.data.items.map((item) => ({ id_detail: item.id_detail, harga_satuan: Number(item.harga_satuan) })),
         })
@@ -81,9 +93,7 @@ export default function Pesanan() {
     return 'bg-slate-50 text-slate-700 border-slate-200'
   }
 
-  const ordersList = (data?.data || []).filter((item) =>
-    item.kode_pesanan.toLowerCase().includes(q.trim().toLowerCase())
-  )
+  const ordersList = data?.data || []
 
   async function openProof(payment) {
     setBusy(true)
@@ -137,6 +147,15 @@ export default function Pesanan() {
         </div>
       )}
 
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Kategori pesanan">
+        {[['aktif', 'Aktif'], ['selesai', 'Selesai'], ['dibatalkan', 'Ditolak / Dibatalkan'], ['semua', 'Semua']].map(([key, label]) => <button key={key} type="button" aria-pressed={category === key} onClick={() => {setCategory(key); setPage(1)}} className={`rounded-xl border px-4 py-2 text-sm font-semibold ${category === key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}`}>{label} ({data?.counts?.[key] ?? '…'})</button>)}
+      </div>
+      <p className="text-xs text-slate-500">Pesanan selesai jika pembayaran sudah lunas dan barang diterima. Jumlah tab mengikuti pencarian dan filter tanggal.</p>
+      <div className="flex flex-wrap gap-3 items-end">
+        <label className="text-xs text-slate-600">Dari tanggal<input type="date" aria-label="Dari tanggal" value={from} max={until || undefined} onChange={e => {setFrom(e.target.value); setPage(1)}} className="mt-1 block rounded-lg border border-slate-200 p-2" /></label>
+        <label className="text-xs text-slate-600">Sampai tanggal<input type="date" aria-label="Sampai tanggal" value={until} min={from || undefined} onChange={e => {setUntil(e.target.value); setPage(1)}} className="mt-1 block rounded-lg border border-slate-200 p-2" /></label>
+        <button type="button" onClick={() => {setQ(''); setSearch(''); setFrom(''); setUntil(''); setPage(1)}} className="text-xs underline p-2">Reset filter</button>
+      </div>
       {/* Search & Counter Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="relative w-full sm:w-80">
@@ -144,8 +163,8 @@ export default function Pesanan() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari kode pesanan..."
-            aria-label="Cari kode pesanan"
+            placeholder="Cari kode pesanan / nama pembeli..."
+            aria-label="Cari kode pesanan atau nama pembeli"
             className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition-all shadow-2xs"
           />
           <svg className="absolute left-3 top-2.5 text-slate-400" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -198,7 +217,7 @@ export default function Pesanan() {
                           item.status_penawaran
                         )}`}
                       >
-                        {statusLabel(item.status_pesanan)}
+                        {Number(item.is_completed) === 1 ? 'Selesai' : statusLabel(item.status_pesanan)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-center">
@@ -223,7 +242,7 @@ export default function Pesanan() {
                             <path d="M12 20h9"/>
                             <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
                           </svg>
-                          <span>Kelola</span>
+                          <span>{Number(item.is_completed) === 1 || ['ditolak', 'dibatalkan'].includes(item.status_pesanan) ? 'Lihat Detail' : 'Kelola'}</span>
                         </button>
                       </div>
                     </td>
@@ -301,6 +320,12 @@ export default function Pesanan() {
                     <p className="font-bold text-slate-900">{order.data_pengiriman.nama} ({order.data_pengiriman.no_hp})</p>
                     <p className="text-slate-600">{order.data_pengiriman.alamat}, {order.data_pengiriman.negara}</p>
                     <DeliveryLocationLink shipping={order.data_pengiriman} />
+                    {order.data_pengiriman.estimasi_ongkir && <div className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+                      <p className="font-bold">Estimasi RajaOngkir dari pembeli (perlu konfirmasi)</p>
+                      <p>Tujuan: {order.data_pengiriman.tujuan_ongkir}</p>
+                      <p>{order.data_pengiriman.estimasi_ongkir.courier.toUpperCase()} {order.data_pengiriman.estimasi_ongkir.service} · {order.data_pengiriman.estimasi_ongkir.weight} gram · {rupiah(order.data_pengiriman.estimasi_ongkir.cost)}</p>
+                      <p>Periksa berat termasuk kemasan dan penerimaan lobster hidup sebelum menetapkan ongkir penawaran.</p>
+                    </div>}
                     <p className="text-slate-500 text-xs">
                       Tipe Pembeli: <strong className="capitalize">{order.data_pengiriman.tipe_pembeli}</strong>
                     </p>
@@ -400,6 +425,12 @@ export default function Pesanan() {
                         />
                       </div>
                     ))}
+                    {(!order.data_pengiriman?.negara || order.data_pengiriman.negara.trim().toLowerCase() === 'indonesia') && <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <p className="text-xs text-slate-600 mb-3">Pilih layanan RajaOngkir di bawah untuk mengisi ongkir penawaran secara otomatis. Pastikan berat mencakup kemasan.</p>
+                      <ShippingCalculator key={code} onSelect={(quote) => {
+                        if (quote) setOffer(f => ({ ...f, biaya_pengiriman: quote.cost }))
+                      }} />
+                    </div>}
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Biaya Pengiriman / Ongkir (Rp)

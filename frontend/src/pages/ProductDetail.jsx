@@ -39,11 +39,13 @@ export default function ProductDetail() {
   const subtotal = Number(p.harga) * quantity
 
   const handleAddToCart = () => {
+    if (Number(p.stok) <= 0) return
     addToCart(p, quantity)
     toast(`${quantity} ${p.satuan} ${p.nama_produk} berhasil dimasukkan ke keranjang!`)
   }
 
   const handleOrder = () => {
+    if (Number(p.stok) <= 0) return
     addToCart(p, quantity)
     navigate('/checkout')
   }
@@ -54,7 +56,7 @@ export default function ProductDetail() {
       <div className="mb-6 flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/" className="hover:text-slate-700">Beranda</Link>
         <span>/</span>
-        <Link to="/#produk" className="hover:text-slate-700">Produk</Link>
+        <Link to="/produk" className="hover:text-slate-700">Produk</Link>
         <span>/</span>
         <span className="text-slate-800 font-semibold">{p.nama_produk}</span>
       </div>
@@ -145,7 +147,7 @@ export default function ProductDetail() {
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="px-3.5 py-1.5 text-slate-600 hover:text-slate-900 font-bold active:scale-90 transition-all cursor-pointer"
+                className="px-3.5 py-1.5 text-slate-600 hover:text-slate-900 font-bold active:scale-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 -
               </button>
@@ -153,7 +155,7 @@ export default function ProductDetail() {
               <button
                 type="button"
                 onClick={() => setQuantity((q) => q + 1)}
-                className="px-3.5 py-1.5 text-slate-600 hover:text-slate-900 font-bold active:scale-90 transition-all cursor-pointer"
+                className="px-3.5 py-1.5 text-slate-600 hover:text-slate-900 font-bold active:scale-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 +
               </button>
@@ -169,7 +171,8 @@ export default function ProductDetail() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#dc4c3e] text-[#dc4c3e] hover:bg-red-50 active:scale-95 py-3 text-center text-sm font-semibold transition-all duration-200 cursor-pointer"
+              disabled={Number(p.stok) <= 0}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#dc4c3e] text-[#dc4c3e] hover:bg-red-50 active:scale-95 py-3 text-center text-sm font-semibold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="9" cy="21" r="1" />
@@ -181,13 +184,14 @@ export default function ProductDetail() {
             <button
               type="button"
               onClick={handleOrder}
-              className="flex-1 rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] active:bg-[#b83325] active:scale-95 py-3 text-center text-sm font-semibold text-white transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer"
+              disabled={Number(p.stok) <= 0}
+              className="flex-1 rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] active:bg-[#b83325] active:scale-95 py-3 text-center text-sm font-semibold text-white transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Pesan Sekarang
+              {Number(p.stok) <= 0 ? 'Stok Habis' : 'Pesan Sekarang'}
             </button>
             <Link
               to="/konsultasi"
-              className="rounded-xl border border-slate-800 hover:bg-slate-800 hover:text-white active:scale-95 px-6 py-3 text-center text-sm font-semibold text-slate-800 transition-all duration-200 cursor-pointer"
+              className="rounded-xl border border-slate-800 hover:bg-slate-800 hover:text-white active:scale-95 px-6 py-3 text-center text-sm font-semibold text-slate-800 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Konsultasi
             </Link>

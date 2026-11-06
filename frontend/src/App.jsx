@@ -3,6 +3,8 @@ import PublicLayout from './components/PublicLayout'
 import RequireRole from './components/RequireRole'
 import { homeFor, useAuth } from './context/AuthContext'
 import Home from './pages/Home'
+import Products from './pages/Products'
+import About from './pages/About'
 import Login from './pages/Login'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
@@ -31,6 +33,8 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/produk" element={<Products />} />
+        <Route path="/tentang" element={<About />} />
         <Route path="/produk/:id" element={<ProductDetail />} />
         <Route path="/keranjang" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
