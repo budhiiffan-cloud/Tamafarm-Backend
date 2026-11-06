@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { homeFor, useAuth } from '../context/AuthContext'
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 
 export default function PublicLayout() {
@@ -19,11 +19,7 @@ export default function PublicLayout() {
 
   useEffect(() => {
     const path = location.pathname
-    if (path === '/' && location.hash === '#tentang') {
-      setActiveNav('tentang')
-    } else {
-      setActiveNav(path.startsWith('/produk') ? 'produk' : path === '/' ? 'beranda' : path.slice(1))
-    }
+    setActiveNav(path.startsWith('/produk') ? 'produk' : path === '/' ? 'beranda' : path.slice(1))
     if (location.hash !== '#tentang') {
       window.scrollTo(0, 0)
     }
@@ -31,14 +27,6 @@ export default function PublicLayout() {
 
   const goToSection = (sectionId) => {
     setMobileMenuOpen(false)
-    if (sectionId === 'tentang') {
-      if (location.pathname === '/') {
-        document.getElementById('tentang')?.scrollIntoView({ behavior: 'smooth' })
-      } else {
-        navigate('/#tentang')
-      }
-      return
-    }
     if (!sectionId && location.pathname === '/') {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
@@ -64,9 +52,9 @@ export default function PublicLayout() {
           <button
             type="button"
             onClick={() => goToSection(null)}
-            className="text-xl font-extrabold tracking-wider text-white hover:opacity-90 active:scale-95 transition-all duration-200 cursor-pointer"
+            className="flex items-center gap-2 text-xl font-extrabold tracking-wider text-white hover:opacity-90 active:scale-95 transition-all duration-200 cursor-pointer"
           >
-            TAMA FARM
+            <span>TAMA FARM</span>
           </button>
 
           {/* Desktop Nav Items */}
@@ -84,13 +72,6 @@ export default function PublicLayout() {
               className={navButtonClass('produk')}
             >
               Produk
-            </button>
-            <button
-              type="button"
-              onClick={() => goToSection('tentang')}
-              className={navButtonClass('tentang')}
-            >
-              Tentang Kami
             </button>
             <Link
               to={user ? (user.role === 'admin' || user.role === 'pemilik' ? '/panel/konsultasi' : '/konsultasi') : '/login?from=/konsultasi'}
@@ -221,13 +202,6 @@ export default function PublicLayout() {
             >
               Produk
             </button>
-            <button
-              type="button"
-              onClick={() => goToSection('tentang')}
-              className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
-            >
-              Tentang Kami
-            </button>
             <Link
               to={user ? (user.role === 'admin' || user.role === 'pemilik' ? '/panel/konsultasi' : '/konsultasi') : '/login?from=/konsultasi'}
               state={!user ? { from: '/konsultasi' } : undefined}
@@ -293,11 +267,6 @@ export default function PublicLayout() {
                 <li>
                   <button onClick={() => goToSection('produk')} className="hover:text-white transition-colors cursor-pointer">
                     Katalog Produk
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => goToSection('tentang')} className="hover:text-white transition-colors cursor-pointer">
-                    Tentang Tama Farm
                   </button>
                 </li>
                 <li>
