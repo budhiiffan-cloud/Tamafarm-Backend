@@ -34,6 +34,13 @@ class DatabaseSeeder extends Seeder
             'role' => 'pemilik',
         ]);
 
+        User::firstOrCreate(['username' => 'admin'], [
+            'nama' => 'Admin',
+            'username' => 'admin',
+            'password' => 'password',
+            'role' => 'admin',
+        ]);
+
         $this->call([
             KatalogProdukSeeder::class,
             PelangganSeeder::class,
