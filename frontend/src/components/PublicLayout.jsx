@@ -19,12 +19,30 @@ export default function PublicLayout() {
 
   useEffect(() => {
     const path = location.pathname
-    setActiveNav(path.startsWith('/produk') ? 'produk' : path === '/tentang' ? 'tentang' : path === '/' ? 'beranda' : path.slice(1))
-    window.scrollTo(0, 0)
-  }, [location.pathname])
+    if (path === '/' && location.hash === '#tentang') {
+      setActiveNav('tentang')
+    } else {
+      setActiveNav(path.startsWith('/produk') ? 'produk' : path === '/' ? 'beranda' : path.slice(1))
+    }
+    if (location.hash !== '#tentang') {
+      window.scrollTo(0, 0)
+    }
+  }, [location.pathname, location.hash])
 
   const goToSection = (sectionId) => {
     setMobileMenuOpen(false)
+    if (sectionId === 'tentang') {
+      if (location.pathname === '/') {
+        document.getElementById('tentang')?.scrollIntoView({ behavior: 'smooth' })
+      } else {
+        navigate('/#tentang')
+      }
+      return
+    }
+    if (!sectionId && location.pathname === '/') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     navigate(sectionId ? `/${sectionId}` : '/')
   }
 
@@ -82,7 +100,8 @@ export default function PublicLayout() {
               Konsultasi
             </Link>
             <Link
-              to="/pesanan"
+              to={user ? '/pesanan' : '/login?from=/pesanan'}
+              state={!user ? { from: '/pesanan' } : undefined}
               className={navButtonClass('pesanan')}
             >
               Pesanan Saya
@@ -92,7 +111,8 @@ export default function PublicLayout() {
           {/* Right Action: Keranjang then Login */}
           <div className="hidden md:flex items-center gap-3">
             <Link
-              to="/keranjang"
+              to={user ? '/keranjang' : '/login?from=/keranjang'}
+              state={!user ? { from: '/keranjang' } : undefined}
               className="inline-flex items-center gap-2 justify-center rounded-lg bg-[#dc4c3e] hover:bg-[#c93f31] active:bg-[#b83325] active:scale-95 px-4 py-2 text-sm font-semibold text-white transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer relative"
               title="Lihat Keranjang Belanja"
             >
@@ -141,7 +161,8 @@ export default function PublicLayout() {
           {/* Mobile actions */}
           <div className="flex md:hidden items-center gap-2">
             <Link
-              to="/keranjang"
+              to={user ? '/keranjang' : '/login?from=/keranjang'}
+              state={!user ? { from: '/keranjang' } : undefined}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#dc4c3e] px-3 py-1.5 text-xs font-semibold text-white active:scale-95 transition-all"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -216,7 +237,8 @@ export default function PublicLayout() {
               Konsultasi
             </Link>
             <Link
-              to="/pesanan"
+              to={user ? '/pesanan' : '/login?from=/pesanan'}
+              state={!user ? { from: '/pesanan' } : undefined}
               onClick={() => setMobileMenuOpen(false)}
               className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
             >
@@ -279,12 +301,20 @@ export default function PublicLayout() {
                   </button>
                 </li>
                 <li>
-                  <Link to="/keranjang" className="hover:text-white transition-colors">
+                  <Link
+                    to={user ? '/keranjang' : '/login?from=/keranjang'}
+                    state={!user ? { from: '/keranjang' } : undefined}
+                    className="hover:text-white transition-colors"
+                  >
                     Keranjang Belanja
                   </Link>
                 </li>
                 <li>
-                  <Link to="/konsultasi" className="hover:text-white transition-colors">
+                  <Link
+                    to={user ? (user.role === 'admin' || user.role === 'pemilik' ? '/panel/konsultasi' : '/konsultasi') : '/login?from=/konsultasi'}
+                    state={!user ? { from: '/konsultasi' } : undefined}
+                    className="hover:text-white transition-colors"
+                  >
                     Konsultasi Budidaya
                   </Link>
                 </li>

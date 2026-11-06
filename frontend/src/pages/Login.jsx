@@ -45,6 +45,8 @@ export default function Login({ defaultRegister = false }) {
   if (user) return <Navigate to={getDestination(user)} replace />
 
   const isFromConsultation = fromPath === '/konsultasi'
+  const isFromCart = fromPath === '/keranjang' || fromPath === '/checkout'
+  const isFromOrders = fromPath === '/pesanan' || fromPath?.startsWith('/pesanan')
 
   async function handleLogin(e) {
     e.preventDefault()
@@ -183,6 +185,26 @@ export default function Login({ defaultRegister = false }) {
               <span className="text-base leading-none">💬</span>
               <span>
                 <strong>Login Diperlukan:</strong> Silakan masuk atau daftar akun baru terlebih dahulu untuk melanjutkan sesi konsultasi dengan admin.
+              </span>
+            </div>
+          )}
+
+          {/* Banner notifikasi jika diarahkan dari Keranjang */}
+          {isFromCart && mode === 'login' && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 flex items-start gap-2">
+              <span className="text-base leading-none">🛒</span>
+              <span>
+                <strong>Login Diperlukan:</strong> Silakan masuk ke akun Anda terlebih dahulu untuk melihat dan mengelola keranjang belanja.
+              </span>
+            </div>
+          )}
+
+          {/* Banner notifikasi jika diarahkan dari Pesanan Saya */}
+          {isFromOrders && mode === 'login' && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 flex items-start gap-2">
+              <span className="text-base leading-none">📦</span>
+              <span>
+                <strong>Login Diperlukan:</strong> Silakan masuk ke akun Anda terlebih dahulu untuk melihat riwayat dan status pesanan Anda.
               </span>
             </div>
           )}

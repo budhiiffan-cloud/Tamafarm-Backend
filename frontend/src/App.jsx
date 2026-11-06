@@ -4,7 +4,6 @@ import RequireRole from './components/RequireRole'
 import { homeFor, useAuth } from './context/AuthContext'
 import Home from './pages/Home'
 import Products from './pages/Products'
-import About from './pages/About'
 import Login from './pages/Login'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
@@ -34,13 +33,48 @@ export default function App() {
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/produk" element={<Products />} />
-        <Route path="/tentang" element={<About />} />
+        <Route path="/tentang" element={<Navigate to="/#tentang" replace />} />
         <Route path="/produk/:id" element={<ProductDetail />} />
-        <Route path="/keranjang" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/checkout/:id" element={<Checkout />} />
-        <Route path="/pesanan" element={<BuyerOrders />} />
-        <Route path="/pesanan/:code" element={<BuyerOrderDetail />} />
+        <Route
+          path="/keranjang"
+          element={
+            <RequireRole roles={['pelanggan']}>
+              <Cart />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/checkout"
+          element={
+            <RequireRole roles={['pelanggan']}>
+              <Checkout />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/checkout/:id"
+          element={
+            <RequireRole roles={['pelanggan']}>
+              <Checkout />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/pesanan"
+          element={
+            <RequireRole roles={['pelanggan']}>
+              <BuyerOrders />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/pesanan/:code"
+          element={
+            <RequireRole roles={['pelanggan']}>
+              <BuyerOrderDetail />
+            </RequireRole>
+          }
+        />
         <Route
           path="/konsultasi"
           element={
