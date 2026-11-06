@@ -189,12 +189,12 @@ export default function Login({ defaultRegister = false }) {
             </div>
           )}
 
-          {/* Banner notifikasi jika diarahkan dari Keranjang */}
+          {/* Banner notifikasi jika diarahkan dari Keranjang / Pemesanan */}
           {isFromCart && mode === 'login' && (
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 flex items-start gap-2">
               <span className="text-base leading-none">🛒</span>
               <span>
-                <strong>Login Diperlukan:</strong> Silakan masuk ke akun Anda terlebih dahulu untuk melihat dan mengelola keranjang belanja.
+                <strong>Login Diperlukan:</strong> Silakan masuk ke akun Anda terlebih dahulu untuk memesan atau memasukkan produk ke keranjang belanja.
               </span>
             </div>
           )}

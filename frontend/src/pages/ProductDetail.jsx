@@ -41,12 +41,20 @@ export default function ProductDetail() {
   const handleAddToCart = () => {
     if (Number(p.stok) <= 0) return
     addToCart(p, quantity)
+    if (!user) {
+      navigate('/login?from=/keranjang', { state: { from: '/keranjang' } })
+      return
+    }
     toast(`${quantity} ${p.satuan} ${p.nama_produk} berhasil dimasukkan ke keranjang!`)
   }
 
   const handleOrder = () => {
     if (Number(p.stok) <= 0) return
     addToCart(p, quantity)
+    if (!user) {
+      navigate('/login?from=/checkout', { state: { from: '/checkout' } })
+      return
+    }
     navigate('/checkout')
   }
 
@@ -63,8 +71,8 @@ export default function ProductDetail() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Left: Product Image / Photo Placeholder */}
-        <div className="lg:col-span-6 rounded-3xl bg-white border border-slate-100 p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-          <div className="rounded-2xl bg-[#e5eff2] h-72 sm:h-96 flex items-center justify-center text-sm font-semibold tracking-wider text-slate-400 overflow-hidden relative">
+        <div className="lg:col-span-6 rounded-3xl bg-white border border-slate-200/80 p-6 shadow-xs">
+          <div className="rounded-2xl bg-slate-100 h-72 sm:h-96 flex items-center justify-center text-sm font-semibold tracking-wider text-slate-400 overflow-hidden relative">
             {getGambarUrl(p.gambar_url) && !imgError ? (
               <img
                 src={getGambarUrl(p.gambar_url)}
@@ -73,9 +81,13 @@ export default function ProductDetail() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="text-center px-4">
-                <span className="text-5xl block mb-3">🦞</span>
-                <span className="uppercase text-xs tracking-widest text-slate-400">FOTO PRODUK LOBSTER</span>
+              <div className="text-center px-4 flex flex-col items-center">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-300 mb-2">
+                  <path d="m21 16-4-4a2 2 0 0 0-2.8 0L4 22" />
+                  <circle cx="9" cy="9" r="2" />
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                </svg>
+                <span className="uppercase text-xs tracking-widest text-slate-400 font-medium">Foto Produk Lobster</span>
               </div>
             )}
           </div>
@@ -95,7 +107,7 @@ export default function ProductDetail() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-slate-50 p-5 border border-slate-100/80">
+          <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200/70">
             <span className="text-xs font-medium text-slate-500 block">Harga Satuan</span>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-[#dc4c3e]">
@@ -115,13 +127,13 @@ export default function ProductDetail() {
               Ketentuan Pemesanan
             </h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-slate-100 bg-white p-3">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-3">
                 <span className="text-slate-400 block mb-0.5">Stok Tersedia:</span>
                 <span className="font-bold text-slate-800 text-sm">
                   {qty(p.stok)} {p.satuan}
                 </span>
               </div>
-              <div className="rounded-xl border border-slate-100 bg-white p-3">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-3">
                 <span className="text-slate-400 block mb-0.5">Minimal Order (MOQ):</span>
                 <span className="font-bold text-slate-800 text-sm">
                   {isKg ? `${qty(p.moq_restoran || 1)} kg (Resto)` : '1 Paket'}
