@@ -7,7 +7,8 @@ export default function RequireRole({ roles, children }) {
   const location = useLocation()
 
   if (loading) return <div className="mx-auto max-w-md px-4"><Spinner /></div>
-  if (!user) return <Navigate to={`/login?from=${encodeURIComponent(location.pathname)}`} state={{ from: location.pathname }} replace />
+  const from = location.pathname + location.search
+  if (!user) return <Navigate to={`/login?from=${encodeURIComponent(from)}`} state={{ from }} replace />
   if (roles && !roles.includes(user.role)) return <Navigate to={homeFor(user)} replace />
   return children
 }

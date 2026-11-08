@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../../lib/api'
+import { useFetch } from '../../lib/useFetch'
 import { useAuth } from '../../context/AuthContext'
 import { rupiah } from '../../lib/format'
 
@@ -8,54 +8,23 @@ export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const ordersPath = user?.role === 'pemilik' ? '/panel/laporan' : '/panel/pesanan'
-  const [data, setData] = useState(null)
+  const { data, loading, error, reload } = useFetch('/pengelolaan/dashboard')
   const [hoveredBar, setHoveredBar] = useState(null)
 
-  useEffect(() => {
-    let active = true
-    api
-      .get('/pengelolaan/dashboard')
-      .then((res) => {
-        if (active) {
-          setData(res.data?.data)
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setData({
-            ringkasan: {
-              pesanan_baru: 0,
-              menunggu_persetujuan: 0,
-              penawaran_aktif: 0,
-              penjualan_bulan_ini: 'Rp 0',
-            },
-            penjualan_7_hari: [
-              { hari: 'Sen', label: 'Senin', total: 0, tinggi_persen: 0 },
-              { hari: 'Sel', label: 'Selasa', total: 0, tinggi_persen: 0 },
-              { hari: 'Rab', label: 'Rabu', total: 0, tinggi_persen: 0 },
-              { hari: 'Kam', label: 'Kamis', total: 0, tinggi_persen: 0 },
-              { hari: 'Jum', label: 'Jumat', total: 0, tinggi_persen: 0 },
-              { hari: 'Sab', label: 'Sabtu', total: 0, tinggi_persen: 0 },
-              { hari: 'Min', label: 'Minggu', total: 0, tinggi_persen: 0 },
-            ],
-            pesanan_terbaru: [],
-          })
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const ringkasan = data?.ringkasan || {
-    pesanan_baru: 0,
-    menunggu_persetujuan: 0,
-    penawaran_aktif: 0,
-    penjualan_bulan_ini: 'Rp 0',
+  if (error || (!loading && !data)) {
+    return (
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <p>Data dashboard gagal dimuat. {error}</p>
+        <button type="button" onClick={reload} className="mt-2 font-semibold underline">Coba lagi</button>
+      </div>
+    )
   }
 
-  const chartData = data?.penjualan_7_hari || []
-  const pesananTerbaru = data?.pesanan_terbaru || []
+  if (loading || !data) {
+    return <p role="status" className="text-sm text-slate-500">Memuat dashboard...</p>
+  }
+
+  const { ringkasan, penjualan_7_hari: chartData, pesanan_terbaru: pesananTerbaru } = data
   const totalChartSales = chartData.reduce((acc, curr) => acc + (curr.total || 0), 0)
 
   return (

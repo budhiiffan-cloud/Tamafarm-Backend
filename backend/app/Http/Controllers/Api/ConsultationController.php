@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProdukLobster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use stdClass;
 
 class ConsultationController extends Controller
@@ -29,7 +31,7 @@ class ConsultationController extends Controller
                 ], 'id_pelanggan');
             } else {
                 $customerId = $customer->id_pelanggan;
-                if (!empty($user->nama) && ($customer->nama === 'Pengguna' || $customer->nama === 'Pengunjung Web' || empty($customer->nama))) {
+                if (! empty($user->nama) && ($customer->nama === 'Pengguna' || $customer->nama === 'Pengunjung Web' || empty($customer->nama))) {
                     DB::table('pelanggan')->where('id_pelanggan', $customerId)->update([
                         'nama' => $user->nama,
                         'updated_at' => now(),
@@ -74,10 +76,27 @@ class ConsultationController extends Controller
     {
         $this->authorizeThread($request, $id);
         $messages = DB::table('konsultasi')
-            ->where('id_pelanggan', $id)
-            ->orderBy('id_konsultasi', 'asc')
+            ->leftJoin('konsultasi as pertanyaan', function ($join): void {
+                $join->on('pertanyaan.id_konsultasi', '=', 'konsultasi.balas_id')
+                    ->on('pertanyaan.id_pelanggan', '=', 'konsultasi.id_pelanggan');
+            })
+            ->where('konsultasi.id_pelanggan', $id)
+            ->orderByDesc('konsultasi.id_konsultasi')
             ->limit(100)
-            ->get();
+            ->get(['konsultasi.*', 'pertanyaan.isi_pesan as kutipan_pesan'])
+            ->reverse()->values();
+
+        $products = ProdukLobster::query()
+            ->whereIn('id_produk', $messages->pluck('id_produk')->filter()->unique())
+            ->get(['id_produk', 'gambar', 'deskripsi', 'ukuran'])
+            ->keyBy('id_produk');
+
+        foreach ($messages as $message) {
+            $product = $products->get($message->id_produk);
+            $message->gambar_url = $product?->gambar_url;
+            $message->deskripsi = $product?->deskripsi;
+            $message->ukuran = $product?->ukuran;
+        }
 
         return response()->json(['data' => $messages]);
     }
@@ -88,6 +107,8 @@ class ConsultationController extends Controller
         $data = $request->validate([
             'isi_pesan' => 'required|string|max:4000',
             'pengirim' => 'nullable|string|in:admin,pelanggan',
+            'id_produk' => 'nullable|integer|exists:produk_lobster,id_produk',
+            'balas_id' => 'nullable|integer|min:1',
         ]);
 
         $user = $request->user('sanctum');
@@ -101,10 +122,22 @@ class ConsultationController extends Controller
             $sender = 'admin';
         } elseif ($requestedSender === 'pelanggan') {
             $sender = 'pelanggan';
-        } elseif ($isStaff && !$isCustomerTheUser) {
+        } elseif ($isStaff && ! $isCustomerTheUser) {
             $sender = 'admin';
         } else {
             $sender = 'pelanggan';
+        }
+
+        $product = null;
+        $reply = null;
+        if (isset($data['balas_id'])) {
+            $reply = DB::table('konsultasi')->where('id_konsultasi', $data['balas_id'])
+                ->where('id_pelanggan', $id)->where('pengirim', '!=', $sender)->first();
+            if ($reply === null) {
+                throw ValidationException::withMessages(['balas_id' => 'Pilih pesan dari lawan bicara di percakapan ini.']);
+            }
+        } elseif (isset($data['id_produk']) && $sender === 'pelanggan') {
+            $product = DB::table('produk_lobster')->where('id_produk', $data['id_produk'])->first();
         }
 
         DB::table('konsultasi')->insert([
@@ -112,6 +145,9 @@ class ConsultationController extends Controller
             'id_user' => $user?->id_user,
             'pengirim' => $sender,
             'isi_pesan' => $data['isi_pesan'],
+            'id_produk' => $reply?->id_produk ?? $product?->id_produk,
+            'nama_produk' => $reply?->nama_produk ?? $product?->nama_produk,
+            'balas_id' => $reply?->id_konsultasi,
             'waktu_kirim' => now(),
             'created_at' => now(),
             'updated_at' => now(),

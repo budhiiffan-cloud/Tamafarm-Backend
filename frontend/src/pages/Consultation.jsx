@@ -1,19 +1,23 @@
 import { useState, useEffect, useRef } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import ChatMessageContext from '../components/ChatMessageContext'
+import { useFetch } from '../lib/useFetch'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 
 export default function Consultation() {
   const { user } = useAuth()
-  const location = useLocation()
-
-  if (!user) {
-    return <Navigate to={`/login?from=${encodeURIComponent(location.pathname)}`} state={{ from: location.pathname }} replace />
-  }
+  const [params, setParams] = useSearchParams()
+  const productId = params.get('produk')
+  const validProductId = productId && /^\d+$/.test(productId)
+  const { data: product, loading: productLoading } = useFetch(validProductId ? `/produk/${productId}` : null)
+  const selectedProduct = productId && String(product?.id_produk) === productId ? product : null
 
   const [session, setSession] = useState(null)
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
+  const [replyTo, setReplyTo] = useState(null)
+  const messageInput = useRef(null)
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const chatEndRef = useRef(null)
@@ -95,10 +99,9 @@ export default function Consultation() {
 
   const sendMessage = async (messageText) => {
     const textToSend = (messageText || text).trim()
-    if (!textToSend || busy) return
+    if (!textToSend || busy || (!replyTo && validProductId && productLoading)) return
 
     setBusy(true)
-    setText('')
     setErrorMsg('')
 
     let currentSession = session
@@ -114,20 +117,19 @@ export default function Consultation() {
       }
     }
 
-    // Tampilkan pesan pengguna di UI secara langsung
-    const tempUserMsg = {
-      id_konsultasi: Date.now(),
-      pengirim: 'pelanggan',
-      isi_pesan: textToSend,
-    }
-    setMessages((prev) => [...prev, tempUserMsg])
-
     try {
       await api.post(
         `/konsultasi/${currentSession.id_pelanggan}`,
-        { isi_pesan: textToSend, pengirim: 'pelanggan' },
+        {
+          isi_pesan: textToSend,
+          pengirim: 'pelanggan',
+          id_produk: replyTo ? undefined : selectedProduct?.id_produk,
+          balas_id: replyTo?.id_konsultasi,
+        },
         { headers: currentSession.token_konsultasi ? { 'X-Chat-Token': currentSession.token_konsultasi } : {} }
       )
+      if (!messageText) setText('')
+      setReplyTo(null)
       await loadMessages(currentSession.id_pelanggan, currentSession.token_konsultasi)
     } catch (err) {
       setErrorMsg(err.message || 'Gagal mengirim pesan ke admin.')
@@ -198,13 +200,38 @@ export default function Consultation() {
                         : 'bg-[#fdeee7] text-slate-800 rounded-tr-sm ml-auto'
                     }`}
                   >
+                    <ChatMessageContext message={msg} />
                     {msg.isi_pesan}
                   </div>
+                  {isAdmin && (
+                    <button type="button" disabled={busy} onClick={() => { setReplyTo(msg); messageInput.current?.focus() }} className="mt-1 px-2 text-xs font-semibold text-slate-600 underline">
+                      Balas
+                    </button>
+                  )}
                 </div>
               )
             })}
             <div ref={chatEndRef} />
           </div>
+
+          {replyTo ? (
+            <div className="mt-2 flex items-start justify-between gap-2 rounded-lg bg-slate-50 p-2 text-xs">
+              <div className="min-w-0">
+                <span className="font-semibold">Membalas Admin{replyTo.nama_produk ? ` · ${replyTo.nama_produk}` : ''}</span>
+                <p className="truncate text-slate-600">{replyTo.isi_pesan}</p>
+              </div>
+              <button type="button" disabled={busy} onClick={() => setReplyTo(null)} className="underline">Batal</button>
+            </div>
+          ) : productId && (
+            <div className="mt-2 flex items-start justify-between gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+              <div className="min-w-0">
+                <p className="mb-1 text-slate-500">Produk yang dikonsultasikan</p>
+                {selectedProduct ? <ChatMessageContext message={selectedProduct} />
+                  : <span>{validProductId && productLoading ? 'Memuat produk...' : 'Produk tidak tersedia. Pesan dapat dikirim sebagai konsultasi umum.'}</span>}
+              </div>
+              <button type="button" disabled={busy} onClick={() => setParams({})} className="shrink-0 underline">Lepas produk</button>
+            </div>
+          )}
 
           {/* Bottom input bar */}
           <form
@@ -216,6 +243,7 @@ export default function Consultation() {
           >
             <input
               type="text"
+              ref={messageInput}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Ketik pesan..."
@@ -224,7 +252,7 @@ export default function Consultation() {
             />
             <button
               type="submit"
-              disabled={busy || !text.trim()}
+              disabled={busy || (!replyTo && validProductId && productLoading) || !text.trim()}
               className="rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-7 py-3 text-sm font-semibold text-white transition-colors shadow-xs shrink-0 disabled:opacity-50 cursor-pointer"
             >
               {busy ? 'Mengirim...' : 'Kirim'}
@@ -246,6 +274,7 @@ export default function Consultation() {
               <button
                 key={topic}
                 type="button"
+                disabled={busy || Boolean(replyTo)}
                 onClick={() => handleQuickTopic(topic)}
                 className="w-full text-left py-1 text-sm font-semibold text-slate-800 hover:text-[#dc4c3e] transition-colors cursor-pointer group flex items-center justify-between"
               >

@@ -34,7 +34,7 @@ export default function Login({ defaultRegister = false }) {
 
   const getDestination = (u) => {
     if (fromPath) {
-      if (fromPath === '/konsultasi' && (u.role === 'admin' || u.role === 'pemilik')) {
+      if (fromPath?.split('?')[0] === '/konsultasi' && (u.role === 'admin' || u.role === 'pemilik')) {
         return '/panel/konsultasi'
       }
       return fromPath
@@ -44,7 +44,7 @@ export default function Login({ defaultRegister = false }) {
 
   if (user) return <Navigate to={getDestination(user)} replace />
 
-  const isFromConsultation = fromPath === '/konsultasi'
+  const isFromConsultation = fromPath?.split('?')[0] === '/konsultasi'
   const isFromCart = fromPath === '/keranjang' || fromPath === '/checkout'
   const isFromOrders = fromPath === '/pesanan' || fromPath?.startsWith('/pesanan')
 

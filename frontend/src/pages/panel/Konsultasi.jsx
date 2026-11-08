@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import ChatMessageContext from '../../components/ChatMessageContext'
 import { api } from '../../lib/api'
 
 export default function Konsultasi() {
@@ -9,6 +10,10 @@ export default function Konsultasi() {
   const [selected, setSelected] = useState(null)
   const [messages, setMessages] = useState([])
   const [replyText, setReplyText] = useState('')
+  const [replyTo, setReplyTo] = useState(null)
+  const [sendError, setSendError] = useState('')
+  const activeThread = useRef(null)
+  const replyInput = useRef(null)
   const [busy, setBusy] = useState(false)
   const chatEndRef = useRef(null)
 
@@ -46,7 +51,7 @@ export default function Konsultasi() {
       const list = Array.isArray(res?.data)
         ? res.data
         : (Array.isArray(res?.data?.data) ? res.data.data : (Array.isArray(res) ? res : []))
-      if (Array.isArray(list)) {
+      if (Array.isArray(list) && activeThread.current === id) {
         setMessages((prev) => {
           // Hanya perbarui jika data berbeda agar tidak memicu flicker/scroll berulang
           if (JSON.stringify(prev) === JSON.stringify(list)) return prev
@@ -65,6 +70,11 @@ export default function Konsultasi() {
 
   // Muat pesan saat memilih thread lain
   useEffect(() => {
+    activeThread.current = selected?.id_pelanggan
+    setMessages([])
+    setReplyTo(null)
+    setReplyText('')
+    setSendError('')
     if (selected?.id_pelanggan) {
       loadMessages(selected.id_pelanggan)
     }
@@ -90,22 +100,20 @@ export default function Konsultasi() {
     const text = replyText.trim()
     if (!text || busy || !selected?.id_pelanggan) return
     setBusy(true)
-    setReplyText('')
-
-    setMessages((prev) => [
-      ...prev,
-      { id_konsultasi: Date.now(), pengirim: 'admin', isi_pesan: text },
-    ])
+    setSendError('')
 
     try {
       await api.post(`/konsultasi/${selected.id_pelanggan}`, {
         isi_pesan: text,
         pengirim: 'admin',
+        balas_id: replyTo?.id_konsultasi,
       })
+      setReplyText('')
+      setReplyTo(null)
       await loadMessages(selected.id_pelanggan)
       loadThreads(true)
     } catch (err) {
-      console.error('Gagal membalas pesan:', err)
+      setSendError(err.message || 'Gagal mengirim balasan.')
     } finally {
       setBusy(false)
     }
@@ -148,7 +156,15 @@ export default function Konsultasi() {
                 return (
                   <button
                     key={thread.id_pelanggan}
-                    onClick={() => setSelected(thread)}
+                    disabled={busy}
+                    onClick={() => {
+                      if (!isCurrent) {
+                        activeThread.current = thread.id_pelanggan
+                        setMessages([])
+                        setReplyTo(null)
+                        setSelected(thread)
+                      }
+                    }}
                     className={`w-full text-left p-3.5 rounded-xl border transition-all ${
                       isCurrent
                         ? 'border-slate-800 bg-slate-50 shadow-xs'
@@ -208,18 +224,31 @@ export default function Konsultasi() {
                             : 'bg-[#ecf3f4] text-slate-800 rounded-tl-sm'
                         }`}
                       >
+                        <ChatMessageContext message={m} />
                         {m.isi_pesan}
                       </div>
+                      {!isAdmin && <button type="button" disabled={busy} className="mt-1 px-2 text-xs font-semibold text-slate-600 underline" onClick={() => { setReplyTo(m); replyInput.current?.focus() }}>Balas</button>}
                     </div>
                   )
                 })}
                 <div ref={chatEndRef} />
               </div>
 
+              {replyTo && (
+                <div className="mb-2 flex items-start justify-between gap-2 rounded-lg bg-slate-50 p-2 text-xs">
+                  <div className="min-w-0">
+                    <span className="font-semibold">Membalas{replyTo.nama_produk ? ` · ${replyTo.nama_produk}` : ''}</span>
+                    <p className="truncate text-slate-600">{replyTo.isi_pesan}</p>
+                  </div>
+                  <button type="button" disabled={busy} onClick={() => setReplyTo(null)} className="underline">Batal</button>
+                </div>
+              )}
+              {sendError && <p role="alert" className="mb-2 text-xs text-red-600">{sendError}</p>}
               {/* Reply Form */}
               <form onSubmit={sendReply} className="pt-3 border-t border-slate-100 flex gap-2">
                 <input
                   type="text"
+                  ref={replyInput}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder="Ketik balasan admin..."

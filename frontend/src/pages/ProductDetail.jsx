@@ -209,7 +209,7 @@ export default function ProductDetail() {
               {Number(p.stok) <= 0 ? 'Stok Habis' : 'Pesan Sekarang'}
             </button>
             <Link
-              to="/konsultasi"
+              to={`/konsultasi?produk=${p.id_produk}`}
               className="rounded-xl border border-slate-800 hover:bg-slate-800 hover:text-white active:scale-95 px-6 py-3 text-center text-sm font-semibold text-slate-800 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Konsultasi

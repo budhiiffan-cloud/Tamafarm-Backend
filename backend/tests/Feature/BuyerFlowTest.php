@@ -237,6 +237,48 @@ class BuyerFlowTest extends TestCase
         $this->assertDatabaseHas('produk_lobster', ['id_produk' => $detail->id_produk, 'stok' => 1]);
     }
 
+    public function test_product_questions_share_a_thread_and_admin_can_reply_out_of_order(): void
+    {
+        $buyer = $this->buyer();
+        $this->seed(KatalogProdukSeeder::class);
+        $products = DB::table('produk_lobster')->orderBy('id_produk')->take(2)->get();
+        DB::table('produk_lobster')->where('id_produk', $products[1]->id_produk)->update(['gambar' => 'products/medium.jpg']);
+        $this->actingAs($buyer, 'sanctum');
+        $customerId = $this->postJson('/api/konsultasi/mulai')->assertOk()->json('data.id_pelanggan');
+        $path = '/api/konsultasi/'.$customerId;
+        $this->postJson($path, ['isi_pesan' => 'Pertanyaan pertama', 'id_produk' => $products[0]->id_produk])->assertCreated();
+        $this->postJson('/api/konsultasi/mulai')->assertOk()->assertJsonPath('data.id_pelanggan', $customerId);
+        $this->postJson($path, ['isi_pesan' => 'Pertanyaan kedua', 'id_produk' => $products[1]->id_produk])->assertCreated();
+        $messages = $this->getJson($path)->assertOk()->assertJsonCount(2, 'data')->json('data');
+        $this->postJson($path, ['isi_pesan' => 'Balasan palsu', 'balas_id' => $messages[0]['id_konsultasi']])->assertUnprocessable();
+
+        $otherBuyer = User::where('username', 'pembeli_sari')->firstOrFail();
+        $otherCustomerId = $this->actingAs($otherBuyer, 'sanctum')->postJson('/api/konsultasi/mulai')->assertOk()->json('data.id_pelanggan');
+        $otherPath = '/api/konsultasi/'.$otherCustomerId;
+        $this->actingAs(User::factory()->create(['role' => 'admin']), 'sanctum');
+        $this->postJson($otherPath, ['isi_pesan' => 'Salah percakapan', 'balas_id' => $messages[1]['id_konsultasi']])->assertUnprocessable();
+        $this->postJson($path, ['isi_pesan' => 'Jawaban kedua', 'balas_id' => $messages[1]['id_konsultasi']])->assertCreated();
+        $this->postJson($path, ['isi_pesan' => 'Jawaban pertama', 'balas_id' => $messages[0]['id_konsultasi']])->assertCreated();
+
+        $adminMessages = $this->getJson($path)->assertOk()->json('data');
+        $this->actingAs($buyer, 'sanctum')->postJson($path, [
+            'isi_pesan' => 'Terima kasih untuk jawaban kedua',
+            'balas_id' => $adminMessages[2]['id_konsultasi'],
+            'id_produk' => $products[0]->id_produk,
+        ])->assertCreated();
+        $this->getJson($path)->assertOk()->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.0.nama_produk', $products[0]->nama_produk)
+            ->assertJsonPath('data.1.nama_produk', $products[1]->nama_produk)
+            ->assertJsonPath('data.2.nama_produk', $products[1]->nama_produk)
+            ->assertJsonPath('data.2.kutipan_pesan', 'Pertanyaan kedua')
+            ->assertJsonPath('data.3.nama_produk', $products[0]->nama_produk)
+            ->assertJsonPath('data.3.kutipan_pesan', 'Pertanyaan pertama')
+            ->assertJsonPath('data.4.nama_produk', $products[1]->nama_produk)
+            ->assertJsonPath('data.4.kutipan_pesan', 'Jawaban kedua')
+            ->assertJsonPath('data.4.gambar_url', asset('storage/products/medium.jpg'))
+            ->assertJsonPath('data.4.deskripsi', $products[1]->deskripsi);
+    }
+
     public function test_guest_chat_is_private_and_admin_can_reply(): void
     {
         $session = $this->postJson('/api/konsultasi/mulai', ['nama' => 'Tamu Test', 'no_hp' => '6280000009999'])->assertCreated()->json('data');
