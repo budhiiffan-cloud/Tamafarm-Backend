@@ -221,29 +221,53 @@ export default function BuyerOrderDetail() {
       {/* Payment Midtrans Card (Product Backlog #8, #22) */}
       {order.simulasi_pembayaran && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">Pembayaran simulasi untuk uji coba. Tidak perlu transfer uang. Unggah contoh bukti melalui aplikasi Tamafarm dan tunggu verifikasi admin.</div>}
       {isOfferAccepted && !dpPaid && !fullyPaid && !order.simulasi_pembayaran && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs space-y-4">
           <div>
             <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
-              {order.boleh_dp ? "Pembayaran Down Payment (DP 50%)" : "Pembayaran Pesanan (Lunas)"}
+              Pilihan Pembayaran Pesanan
             </span>
             <h2 className="text-base font-bold text-slate-900 mt-0.5">
-              {order.boleh_dp ? "Penawaran Disetujui. Lanjutkan Pembayaran DP" : "Penawaran Disetujui. Lanjutkan Pembayaran Penuh"}
+              Penawaran Disetujui. Silakan Pilih Metode Pembayaran
             </h2>
             <p className="text-xs text-slate-600 mt-1">
-              {order.boleh_dp ? (
-                <>Nominal DP: <strong className="text-slate-900">{rupiah(Math.round(order.total * 0.5))}</strong> (50% dari total pesanan untuk Pre-Order / Kirim Bulan Depan)</>
-              ) : (
-                <>Total Tagihan: <strong className="text-slate-900">{rupiah(order.total)}</strong> (Pembayaran penuh untuk pesanan langsung)</>
-              )}
+              Anda dapat memilih membayar Down Payment (DP 50%) terlebih dahulu atau langsung membayar Lunas.
             </p>
           </div>
-          <button
-            onClick={() => pay(order.boleh_dp ? 'dp' : 'pelunasan')}
-            disabled={busy}
-            className="rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-6 py-3 text-xs font-semibold text-white shadow-xs transition-colors shrink-0 cursor-pointer"
-          >
-            {order.boleh_dp ? "Bayar DP" : "Bayar Lunas"}
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            {/* Opsi DP */}
+            <div className="rounded-xl border border-emerald-300 bg-white p-4 flex flex-col justify-between shadow-2xs">
+              <div>
+                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 mb-1">Opsi 1: DP 50%</span>
+                <p className="text-xs text-slate-500">Bayar uang muka terlebih dahulu:</p>
+                <p className="text-lg font-extrabold text-slate-900 mt-1">{rupiah(Math.round(order.total * 0.5))}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Sisa pelunasan dibayar saat pesanan siap/dikirim.</p>
+              </div>
+              <button
+                onClick={() => pay('dp')}
+                disabled={busy}
+                className="mt-4 w-full rounded-xl bg-amber-600 hover:bg-amber-700 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {busy ? 'Memproses...' : 'Bayar DP (50%)'}
+              </button>
+            </div>
+
+            {/* Opsi Lunas */}
+            <div className="rounded-xl border border-emerald-300 bg-white p-4 flex flex-col justify-between shadow-2xs">
+              <div>
+                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 mb-1">Opsi 2: Bayar Lunas</span>
+                <p className="text-xs text-slate-500">Bayar penuh seluruh total tagihan:</p>
+                <p className="text-lg font-extrabold text-slate-900 mt-1">{rupiah(order.total)}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Pesanan langsung diproses tanpa tagihan susulan.</p>
+              </div>
+              <button
+                onClick={() => pay('pelunasan')}
+                disabled={busy}
+                className="mt-4 w-full rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {busy ? 'Memproses...' : 'Bayar Lunas (100%)'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

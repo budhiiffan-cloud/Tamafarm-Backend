@@ -97,18 +97,8 @@ class PaymentController extends Controller
             $paid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
             abort_if((float) $paid >= (float) $order->total, 409, 'Pesanan sudah lunas.');
             $dpPaid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', 'dp')->where('status_bayar', 'dibayar')->exists();
-            $orderDate = \Carbon\Carbon::parse($order->tanggal);
-            $isNextMonth = false;
-            if (! empty($order->estimasi_kirim)) {
-                $shipDate = \Carbon\Carbon::parse($order->estimasi_kirim);
-                $isNextMonth = ($shipDate->year > $orderDate->year) || ($shipDate->year === $orderDate->year && $shipDate->month > $orderDate->month);
-            }
-            $bolehDp = (bool) ($order->is_po || $isNextMonth);
             if ($data['jenis'] === 'dp') {
                 abort_if($dpPaid, 409, 'DP sudah dibayar.');
-                abort_unless($bolehDp, 409, 'Pembayaran DP hanya diperbolehkan untuk pesanan Pre-Order (PO) atau pengiriman bulan berikutnya. Silakan lakukan pembayaran lunas.');
-            } elseif ($data['jenis'] === 'pelunasan') {
-                abort_if(! $dpPaid && $bolehDp, 409, 'Urutan pembayaran tidak sesuai. Bayar DP terlebih dahulu, kemudian pelunasan.');
             }
             $existing = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', $data['jenis'])->where('status_bayar', 'menunggu')->orderByDesc('id_pembayaran')->first();
             if ($existing?->redirect_url !== null) {
