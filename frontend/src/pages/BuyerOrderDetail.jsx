@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { guestOrders, orderHeaders, statusLabel } from '../lib/orders'
 import { rupiah, qty } from '../lib/format'
 import ShipmentTracking from '../components/ShipmentTracking'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 
 export default function BuyerOrderDetail() {
   const { code } = useParams()
@@ -13,15 +14,16 @@ export default function BuyerOrderDetail() {
   const [order, setOrder] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [showPaidBanner, setShowPaidBanner] = useState(true)
+  const toast = useToast()
+  const notifiedRef = useRef(false)
 
   useEffect(() => {
     const isPaid = order && (order.status_pesanan === 'lunas' || (Number(order.total) - Number(order.total_dibayar || 0)) <= 0)
-    if (isPaid) {
-      const t = setTimeout(() => setShowPaidBanner(false), 5000)
-      return () => clearTimeout(t)
+    if (isPaid && !notifiedRef.current) {
+      notifiedRef.current = true
+      toast('Pembayaran berhasil diverifikasi & lunas! Pesanan sedang diproses.', 'ok', 4000)
     }
-  }, [order?.status_pesanan, order?.total, order?.total_dibayar])
+  }, [order?.status_pesanan, order?.total, order?.total_dibayar, toast])
 
   const load = useCallback(async () => {
     try {
@@ -31,6 +33,7 @@ export default function BuyerOrderDetail() {
       return response.data
     } catch (err) {
       setError(err.message)
+      toast(err.message, 'error', 4000)
     }
   }, [code, token])
 
@@ -71,6 +74,7 @@ export default function BuyerOrderDetail() {
       await load()
     } catch (err) {
       setError(err.message)
+      toast(err.message, 'error', 4000)
     } finally {
       setBusy(false)
     }
@@ -99,6 +103,7 @@ export default function BuyerOrderDetail() {
       await load()
     } catch (err) {
       setError(err.message)
+      toast(err.message, 'error', 4000)
     } finally {
       setBusy(false)
     }
@@ -171,11 +176,7 @@ export default function BuyerOrderDetail() {
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-600">
-          {error}
-        </div>
-      )}
+
 
       {/* Visual Stepper */}
       <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
@@ -297,15 +298,7 @@ export default function BuyerOrderDetail() {
         </div>
       )}
 
-      {fullyPaid && showPaidBanner && (
-        <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 flex items-center justify-between shadow-2xs animate-in fade-in transition-all">
-          <div className="flex items-center gap-2">
-            <span className="text-base">✅</span>
-            <span>Pembayaran berhasil diverifikasi & lunas! Pesanan Anda sedang disiapkan untuk dikirim.</span>
-          </div>
-          <button onClick={() => setShowPaidBanner(false)} className="text-emerald-900 font-bold hover:opacity-75 text-sm ml-3">×</button>
-        </div>
-      )}
+
 
       {canPayBalance && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
