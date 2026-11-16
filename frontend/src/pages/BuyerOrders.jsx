@@ -26,7 +26,7 @@ export default function BuyerOrders() {
     <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-12 space-y-8">
       {user?.role === 'pelanggan' && <label className="block text-sm font-semibold">Riwayat Pesanan
         <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1) }} className="ml-3 rounded-xl border border-slate-200 bg-white p-2">
-          <option value="">Semua pesanan</option><option value="aktif">Aktif</option><option value="selesai">Lunas</option><option value="dibatalkan">Ditolak / Dibatalkan</option>
+          <option value="">Semua pesanan</option><option value="aktif">Aktif</option><option value="selesai">Lunas</option><option value="dibatalkan">Ditolak / Dibatalkan</option><option value="tunggakan">⚠️ Belum Lunas (Tunggakan / Terblokir)</option>
         </select>
       </label>}
       <div>

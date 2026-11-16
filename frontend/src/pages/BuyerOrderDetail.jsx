@@ -224,21 +224,25 @@ export default function BuyerOrderDetail() {
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
-              Pembayaran Down Payment (DP 50%)
+              {order.boleh_dp ? "Pembayaran Down Payment (DP 50%)" : "Pembayaran Pesanan (Lunas)"}
             </span>
             <h2 className="text-base font-bold text-slate-900 mt-0.5">
-              Penawaran Disetujui. Lanjutkan Pembayaran DP
+              {order.boleh_dp ? "Penawaran Disetujui. Lanjutkan Pembayaran DP" : "Penawaran Disetujui. Lanjutkan Pembayaran Penuh"}
             </h2>
             <p className="text-xs text-slate-600 mt-1">
-              Nominal DP: <strong className="text-slate-900">{rupiah(Math.round(order.total * 0.5))}</strong> (50% dari total pesanan)
+              {order.boleh_dp ? (
+                <>Nominal DP: <strong className="text-slate-900">{rupiah(Math.round(order.total * 0.5))}</strong> (50% dari total pesanan untuk Pre-Order / Kirim Bulan Depan)</>
+              ) : (
+                <>Total Tagihan: <strong className="text-slate-900">{rupiah(order.total)}</strong> (Pembayaran penuh untuk pesanan langsung)</>
+              )}
             </p>
           </div>
           <button
-            onClick={() => pay('dp')}
+            onClick={() => pay(order.boleh_dp ? 'dp' : 'pelunasan')}
             disabled={busy}
             className="rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] px-6 py-3 text-xs font-semibold text-white shadow-xs transition-colors shrink-0 cursor-pointer"
           >
-            Bayar
+            {order.boleh_dp ? "Bayar DP" : "Bayar Lunas"}
           </button>
         </div>
       )}

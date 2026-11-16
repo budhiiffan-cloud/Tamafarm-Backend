@@ -5,12 +5,23 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $periode = $request->query('periode', '7hari'); // 7hari, 30hari, bulan_ini, semua
+
+        // Tentukan batas tanggal berdasarkan filter periode
+        $startDate = match ($periode) {
+            '30hari' => Carbon::now()->subDays(29)->startOfDay(),
+            'bulan_ini' => Carbon::now()->startOfMonth(),
+            'semua' => null,
+            default => Carbon::now()->subDays(6)->startOfDay(),
+        };
+
         // 1. Pesanan Baru (total pesanan yang masih aktif / baru masuk)
         $pesananBaru = DB::table('pesanan')
             ->whereIn('status_pesanan', ['menunggu_persetujuan', 'disetujui', 'menunggu_dp', 'dp_dibayar', 'diproses'])
@@ -48,11 +59,18 @@ class DashboardController extends Controller
             return 'Rp '.number_format($amount, 0, ',', '.');
         };
 
-        // 5. Penjualan 7 Hari Terakhir (Dihitung riil dari database per hari)
-        $penjualan7Hari = [];
+        // 5. Data Grafik Penjualan Sesuai Periode
+        $penjualanChart = [];
         $maxDaily = 0;
 
-        for ($i = 6; $i >= 0; $i--) {
+        $numDays = match ($periode) {
+            '30hari' => 30,
+            'bulan_ini' => Carbon::now()->day,
+            'semua' => 14, // default 14 hari terakhir untuk representasi grafik jika semua
+            default => 7,
+        };
+
+        for ($i = $numDays - 1; $i >= 0; $i--) {
             $date = Carbon::now()->subDays($i);
             $dateStr = $date->toDateString();
 
@@ -69,8 +87,8 @@ class DashboardController extends Controller
             $dayShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][$dayOfWeek];
             $dayLong = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][$dayOfWeek];
 
-            $penjualan7Hari[] = [
-                'hari' => $dayShort,
+            $penjualanChart[] = [
+                'hari' => $numDays > 14 ? $date->format('d/m') : $dayShort,
                 'label' => $dayLong.' ('.$date->format('d/m').')',
                 'date' => $dateStr,
                 'total' => $dayTotal,
@@ -79,7 +97,7 @@ class DashboardController extends Controller
         }
 
         // Hitung proporsi persentase tinggi bar grafik
-        foreach ($penjualan7Hari as &$day) {
+        foreach ($penjualanChart as &$day) {
             if ($maxDaily > 0 && $day['total'] > 0) {
                 $day['tinggi_persen'] = max(10, (int) round(($day['total'] / $maxDaily) * 100));
             } else {
@@ -88,7 +106,28 @@ class DashboardController extends Controller
         }
         unset($day);
 
-        // 6. Pesanan Terbaru (Riil dari database)
+        // 6. Produk Paling Laris Sesuai Periode
+        $topProductsQuery = DB::table('detail_pesanan')
+            ->join('pesanan', 'pesanan.id_pesanan', '=', 'detail_pesanan.id_pesanan')
+            ->whereNotIn('pesanan.status_pesanan', ['ditolak', 'dibatalkan'])
+            ->select(
+                'detail_pesanan.nama_produk',
+                'detail_pesanan.satuan',
+                DB::raw('SUM(detail_pesanan.jumlah) as total_terjual'),
+                DB::raw('SUM(detail_pesanan.subtotal) as total_pendapatan')
+            )
+            ->groupBy('detail_pesanan.nama_produk', 'detail_pesanan.satuan');
+
+        if ($startDate !== null) {
+            $topProductsQuery->where('pesanan.tanggal', '>=', $startDate->toDateTimeString());
+        }
+
+        $produkTerlaris = $topProductsQuery
+            ->orderByDesc('total_terjual')
+            ->limit(5)
+            ->get();
+
+        // 7. Pesanan Terbaru
         $rawPesanan = DB::table('pesanan')
             ->orderByDesc('id_pesanan')
             ->limit(5)
@@ -131,24 +170,22 @@ class DashboardController extends Controller
                 'status_penawaran' => $p->status_penawaran,
                 'status_text' => $statusText,
                 'status_color' => $statusColor,
-                'total' => (float) $p->total,
-                'tanggal' => $p->tanggal,
             ];
         }
 
         return response()->json([
-            'status' => 'success',
-            'data' => [
-                'ringkasan' => [
-                    'pesanan_baru' => $pesananBaru,
-                    'menunggu_persetujuan' => $menungguPersetujuan,
-                    'penawaran_aktif' => $penawaranAktif,
-                    'penjualan_bulan_ini_raw' => $penjualanBulanIni,
-                    'penjualan_bulan_ini' => $formatJt($penjualanBulanIni),
-                ],
-                'penjualan_7_hari' => $penjualan7Hari,
-                'pesanan_terbaru' => $pesananTerbaru,
+            'ringkasan' => [
+                'pesanan_baru' => $pesananBaru,
+                'menunggu_persetujuan' => $menungguPersetujuan,
+                'penawaran_aktif' => $penawaranAktif,
+                'penjualan_bulan_ini' => $formatJt($penjualanBulanIni),
+                'penjualan_bulan_ini_raw' => $penjualanBulanIni,
             ],
+            'penjualan_chart' => $penjualanChart,
+            'penjualan_7_hari' => $penjualanChart, // backward compatibility
+            'produk_terlaris' => $produkTerlaris,
+            'pesanan_terbaru' => $pesananTerbaru,
+            'periode' => $periode,
         ]);
     }
 }

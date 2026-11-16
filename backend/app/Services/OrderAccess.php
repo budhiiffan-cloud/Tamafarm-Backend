@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -15,11 +16,41 @@ class OrderAccess
         return $firstPayment !== null ? $firstPayment->metode === 'simulasi' : (bool) config('services.payment_simulation');
     }
 
+    public function checkAutoConfirm(stdClass $order): stdClass
+    {
+        // Auto-confirm jika pesanan berstatus dikirim dan sudah lewat 3 hari
+        if ($order->status_pesanan === 'dikirim') {
+            $shipment = DB::table('pengiriman')->where('id_pesanan', $order->id_pesanan)->first();
+            if ($shipment !== null && $shipment->status_pengiriman === 'dikirim') {
+                $shipDate = Carbon::parse($shipment->tanggal_kirim ?? $shipment->updated_at ?? now());
+                if ($shipDate->diffInDays(now()) >= 3) {
+                    $paid = (float) DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
+                    $newStatus = $paid >= (float) $order->total ? 'lunas' : 'menunggu_pelunasan';
+
+                    DB::table('pengiriman')->where('id_pesanan', $order->id_pesanan)->update([
+                        'status_pengiriman' => 'diterima',
+                        'tanggal_terima' => now()->toDateString(),
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('pesanan')->where('id_pesanan', $order->id_pesanan)->update([
+                        'status_pesanan' => $newStatus,
+                        'updated_at' => now(),
+                    ]);
+                    $order->status_pesanan = $newStatus;
+                }
+            }
+        }
+
+        return $order;
+    }
+
     public function authorize(Request $request, string $code, bool $lock = false): stdClass
     {
         $query = DB::table('pesanan')->where('kode_pesanan', $code);
         $order = ($lock ? $query->lockForUpdate() : $query)->first();
         abort_if($order === null, 404, 'Pesanan tidak ditemukan.');
+        $order = $this->checkAutoConfirm($order);
+
         $user = $request->user('sanctum');
 
         if ($user !== null) {
@@ -54,6 +85,16 @@ class OrderAccess
         $data['pembayaran_aktif'] = (bool) config('services.midtrans.server_key');
         $data['dp_persen'] = max(1, min(99, (int) config('services.midtrans.dp_percent', 50)));
         $data['nominal_dp'] = (int) ceil((float) $order->total * $data['dp_persen'] / 100);
+
+        // Syarat DP: Pre-Order (PO) ATAU pengiriman bulan berikutnya
+        $orderDate = Carbon::parse($order->tanggal);
+        $isNextMonth = false;
+        if (! empty($order->estimasi_kirim)) {
+            $shipDate = Carbon::parse($order->estimasi_kirim);
+            $isNextMonth = ($shipDate->year > $orderDate->year) || ($shipDate->year === $orderDate->year && $shipDate->month > $orderDate->month);
+        }
+        $data['boleh_dp'] = (bool) ($order->is_po || $isNextMonth);
+
         $data['transfer'] = config('services.transfer');
         $data['simulasi_pembayaran'] = $this->simulation((int) $order->id_pesanan);
         $data['pembayaran_aktif'] = $data['pembayaran_aktif'] && ! $data['simulasi_pembayaran'];

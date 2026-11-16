@@ -65,17 +65,64 @@ class AdminOrderController extends Controller
 
     public function customers(Request $request): JsonResponse
     {
-        $data = $request->validate(['q' => 'nullable|string|max:100']);
-        $query = DB::table('pelanggan')->select('id_pelanggan', 'nama', 'no_hp', 'alamat', 'negara', 'tipe_pembeli')
+        $data = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'status' => 'nullable|in:semua,diblokir,tunggakan,aktif',
+        ]);
+        $query = DB::table('pelanggan')->select('id_pelanggan', 'id_user', 'nama', 'no_hp', 'alamat', 'negara', 'tipe_pembeli', 'is_blocked')
             ->selectSub(DB::table('pesanan')->selectRaw('COUNT(*)')->whereColumn('pesanan.id_pelanggan', 'pelanggan.id_pelanggan'), 'jumlah_pesanan')
-            ->selectSub(DB::table('pesanan')->selectRaw('MAX(tanggal)')->whereColumn('pesanan.id_pelanggan', 'pelanggan.id_pelanggan'), 'pesanan_terakhir');
+            ->selectSub(DB::table('pesanan')->selectRaw('MAX(tanggal)')->whereColumn('pesanan.id_pelanggan', 'pelanggan.id_pelanggan'), 'pesanan_terakhir')
+            ->selectSub(DB::table('pesanan')->selectRaw("COUNT(CASE WHEN status_pesanan NOT IN ('lunas', 'ditolak', 'dibatalkan', 'menunggu_persetujuan') THEN 1 END)")->whereColumn('pesanan.id_pelanggan', 'pelanggan.id_pelanggan'), 'pesanan_belum_lunas');
+
         if (! empty($data['q'])) {
             $query->where(function ($query) use ($data): void {
                 $query->where('nama', 'like', '%'.$data['q'].'%')->orWhere('no_hp', 'like', '%'.$data['q'].'%');
             });
         }
 
+        if (! empty($data['status'])) {
+            if ($data['status'] === 'diblokir') {
+                $query->where('is_blocked', true);
+            } elseif ($data['status'] === 'tunggakan') {
+                $query->whereExists(function ($q) {
+                    $q->selectRaw('1')->from('pesanan')
+                        ->whereColumn('pesanan.id_pelanggan', 'pelanggan.id_pelanggan')
+                        ->whereNotIn('status_pesanan', ['lunas', 'ditolak', 'dibatalkan', 'menunggu_persetujuan']);
+                });
+            } elseif ($data['status'] === 'aktif') {
+                $query->where('is_blocked', false);
+            }
+        }
+
         return response()->json(['data' => $query->orderBy('nama')->paginate(20)]);
+    }
+
+    public function toggleBlockCustomer(int $customer): JsonResponse
+    {
+        $c = DB::table('pelanggan')->where('id_pelanggan', $customer)->first();
+        abort_if($c === null, 404, 'Pelanggan tidak ditemukan.');
+        $newState = ! (bool) $c->is_blocked;
+        DB::table('pelanggan')->where('id_pelanggan', $customer)->update(['is_blocked' => $newState, 'updated_at' => now()]);
+        return response()->json([
+            'message' => $newState ? 'Pelanggan berhasil diblokir.' : 'Blokir pelanggan berhasil dibuka.',
+            'is_blocked' => $newState,
+        ]);
+    }
+
+    public function destroyCustomer(int $customer): JsonResponse
+    {
+        $c = DB::table('pelanggan')->where('id_pelanggan', $customer)->first();
+        abort_if($c === null, 404, 'Pelanggan tidak ditemukan.');
+        $activeOrders = DB::table('pesanan')->where('id_pelanggan', $customer)->whereNotIn('status_pesanan', ['lunas', 'ditolak', 'dibatalkan'])->count();
+        abort_if($activeOrders > 0, 409, 'Tidak dapat menghapus pelanggan yang masih memiliki pesanan aktif.');
+        DB::transaction(function () use ($customer, $c) {
+            DB::table('pesanan')->where('id_pelanggan', $customer)->delete();
+            DB::table('pelanggan')->where('id_pelanggan', $customer)->delete();
+            if ($c->id_user) {
+                DB::table('users')->where('id_user', $c->id_user)->delete();
+            }
+        });
+        return response()->json(['message' => 'Data pelanggan berhasil dihapus.']);
     }
 
     public function customerHistory(int $customer): JsonResponse
@@ -150,7 +197,8 @@ class AdminOrderController extends Controller
         DB::transaction(function () use ($code, $data): void {
             $order = DB::table('pesanan')->where('kode_pesanan', $code)->lockForUpdate()->first();
             abort_if($order === null, 404);
-            abort_unless($order->status_penawaran === 'diterima' && DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', 'dp')->where('status_bayar', 'dibayar')->exists(), 409, 'DP harus dibayar sebelum pengiriman.');
+            $hasPaid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->exists();
+            abort_unless($order->status_penawaran === 'diterima' && $hasPaid, 409, 'Pembayaran harus dilakukan sebelum pengiriman.');
             $shipment = DB::table('pengiriman')->where('id_pesanan', $order->id_pesanan)->first();
             abort_if($shipment?->status_pengiriman === 'diterima', 409, 'Pesanan sudah diterima.');
             DB::table('pengiriman')->updateOrInsert(['id_pesanan' => $order->id_pesanan], array_merge($data, ['status_pengiriman' => 'dikirim', 'tanggal_kirim' => now()->toDateString(), 'updated_at' => now()]));

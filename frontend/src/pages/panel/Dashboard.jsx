@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useFetch } from '../../lib/useFetch'
 import { useAuth } from '../../context/AuthContext'
-import { rupiah } from '../../lib/format'
+import { rupiah, qty } from '../../lib/format'
 
 export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const ordersPath = user?.role === 'pemilik' ? '/panel/laporan' : '/panel/pesanan'
-  const { data, loading, error, reload } = useFetch('/pengelolaan/dashboard')
+  const [periode, setPeriode] = useState('7hari')
+  const { data, loading, error, reload } = useFetch(`/pengelolaan/dashboard?periode=${periode}`)
   const [hoveredBar, setHoveredBar] = useState(null)
 
   if (error || (!loading && !data)) {
@@ -24,21 +25,44 @@ export default function Dashboard() {
     return <p role="status" className="text-sm text-slate-500">Memuat dashboard...</p>
   }
 
-  const { ringkasan, penjualan_7_hari: chartData, pesanan_terbaru: pesananTerbaru } = data
-  const totalChartSales = chartData.reduce((acc, curr) => acc + (curr.total || 0), 0)
+  const { ringkasan, penjualan_chart: chartData, produk_terlaris: produkTerlaris, pesanan_terbaru: pesananTerbaru } = data
+  const totalChartSales = (chartData || []).reduce((acc, curr) => acc + (curr.total || 0), 0)
+
+  const periodeLabel = {
+    '7hari': '7 Hari Terakhir',
+    '30hari': '30 Hari Terakhir',
+    'bulan_ini': 'Bulan Ini',
+    'semua': 'Semua Periode',
+  }[periode] || '7 Hari Terakhir'
 
   return (
     <div className="space-y-7 pb-8">
       {/* Top Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500 font-normal">
             Selamat datang kembali, {user?.role === 'pemilik' ? 'Pemilik' : 'Admin'}.
           </p>
         </div>
-        <div className="inline-flex items-center justify-center rounded-full bg-white px-7 py-2 text-sm font-semibold text-slate-700 border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          {user?.role === 'pemilik' ? 'Pemilik' : 'Admin'}
+        <div className="flex items-center gap-3">
+          {/* Filter Periode */}
+          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+            <span className="text-xs font-semibold text-slate-500">Periode:</span>
+            <select
+              value={periode}
+              onChange={(e) => setPeriode(e.target.value)}
+              className="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer"
+            >
+              <option value="7hari">7 Hari Terakhir</option>
+              <option value="30hari">30 Hari Terakhir</option>
+              <option value="bulan_ini">Bulan Ini</option>
+              <option value="semua">Semua Periode</option>
+            </select>
+          </div>
+          <div className="inline-flex items-center justify-center rounded-full bg-white px-5 py-1.5 text-xs font-semibold text-slate-700 border border-slate-200 shadow-2xs">
+            {user?.role === 'pemilik' ? 'Pemilik' : 'Admin'}
+          </div>
         </div>
       </div>
 
@@ -96,15 +120,17 @@ export default function Dashboard() {
 
       {/* Two Column Layout: Chart & Recent Orders */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Column: Penjualan 7 Hari Terakhir */}
+        {/* Left Column: Penjualan Sesuai Periode */}
         <div className="rounded-2xl border border-slate-100 bg-white p-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)] lg:col-span-8 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                Penjualan 7 Hari Terakhir
+                Grafik Penjualan ({periodeLabel})
               </h2>
-              {totalChartSales === 0 && (
-                <p className="text-xs text-slate-400 mt-0.5">Belum ada transaksi dalam 7 hari terakhir</p>
+              {totalChartSales === 0 ? (
+                <p className="text-xs text-slate-400 mt-0.5">Belum ada transaksi pada periode ini</p>
+              ) : (
+                <p className="text-xs text-slate-500 mt-0.5">Total omset: <strong className="text-slate-800">{rupiah(totalChartSales)}</strong></p>
               )}
             </div>
             {hoveredBar !== null && chartData[hoveredBar] && (
@@ -115,11 +141,11 @@ export default function Dashboard() {
           </div>
 
           {/* Bar Chart */}
-          <div className="mt-6 flex h-72 sm:h-80 items-end justify-between px-2 sm:px-6">
-            {chartData.map((bar, idx) => (
+          <div className="mt-6 flex h-72 sm:h-80 items-end justify-between px-2 sm:px-6 overflow-x-auto">
+            {(chartData || []).map((bar, idx) => (
               <div
                 key={bar.hari + idx}
-                className="flex flex-1 flex-col items-center justify-end h-full px-1.5 sm:px-3"
+                className="flex flex-1 flex-col items-center justify-end h-full px-1 sm:px-2 min-w-[20px]"
                 onMouseEnter={() => setHoveredBar(idx)}
                 onMouseLeave={() => setHoveredBar(null)}
               >
@@ -132,7 +158,7 @@ export default function Dashboard() {
                     </div>
                   )}
 
-                  {/* Rounded capsule bar matching the mockup */}
+                  {/* Rounded capsule bar */}
                   {bar.tinggi_persen > 0 ? (
                     <div
                       style={{ height: `${bar.tinggi_persen}%` }}
@@ -150,7 +176,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Day label */}
-                <span className="mt-4 text-xs font-medium text-slate-400">
+                <span className="mt-4 text-[10px] sm:text-xs font-medium text-slate-400 truncate max-w-[40px] text-center">
                   {bar.hari}
                 </span>
               </div>
@@ -173,7 +199,6 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            {/* List with generous spacing */}
             <div className="space-y-6">
               {pesananTerbaru.length === 0 ? (
                 <div className="py-12 text-center">
@@ -212,6 +237,63 @@ export default function Dashboard() {
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Row: Produk Paling Laris */}
+      <div className="rounded-2xl border border-slate-100 bg-white p-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div className="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              🔥 Produk Paling Laris ({periodeLabel})
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Daftar lobster dan paket budidaya dengan volume penjualan tertinggi.
+            </p>
+          </div>
+          <Link
+            to="/panel/produk"
+            className="text-xs font-semibold text-[#dc4c3e] hover:underline"
+          >
+            Kelola Stok Produk →
+          </Link>
+        </div>
+
+        {(!produkTerlaris || produkTerlaris.length === 0) ? (
+          <div className="py-8 text-center text-sm text-slate-400">
+            Belum ada penjualan produk pada periode {periodeLabel}.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-slate-50/80 text-xs font-bold text-slate-700 uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-3">Peringkat</th>
+                  <th className="px-4 py-3">Nama Produk Lobster</th>
+                  <th className="px-4 py-3 text-center">Volume Terjual</th>
+                  <th className="px-4 py-3 text-right">Total Pendapatan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {produkTerlaris.map((p, idx) => (
+                  <tr key={p.nama_produk} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-4 py-3.5 font-bold text-slate-700">
+                      {idx === 0 ? '🥇 #1' : idx === 1 ? '🥈 #2' : idx === 2 ? '🥉 #3' : `#${idx + 1}`}
+                    </td>
+                    <td className="px-4 py-3.5 font-semibold text-slate-900">
+                      {p.nama_produk}
+                    </td>
+                    <td className="px-4 py-3.5 text-center font-bold text-emerald-700">
+                      {qty(p.total_terjual, p.satuan)}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-900">
+                      {rupiah(p.total_pendapatan)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -70,6 +70,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pengelolaan/laporan', [AdminOrderController::class, 'report']);
         Route::get('/pengelolaan/pelanggan', [AdminOrderController::class, 'customers']);
         Route::get('/pengelolaan/pelanggan/{customer}/pesanan', [AdminOrderController::class, 'customerHistory'])->whereNumber('customer');
+        Route::post('/pengelolaan/pelanggan/{customer}/toggle-block', [AdminOrderController::class, 'toggleBlockCustomer'])->whereNumber('customer');
+        Route::delete('/pengelolaan/pelanggan/{customer}', [AdminOrderController::class, 'destroyCustomer'])->whereNumber('customer');
         Route::get('/pengelolaan/pesanan', [AdminOrderController::class, 'index']);
     });
 

@@ -18,7 +18,7 @@ class BuyerOrderController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $filter = $request->validate(['kategori' => 'nullable|in:aktif,selesai,dibatalkan']);
+        $filter = $request->validate(['kategori' => 'nullable|in:aktif,selesai,dibatalkan,tunggakan,blokir']);
         $customerId = DB::table('pelanggan')->where('id_user', $request->user()->id_user)->value('id_pelanggan');
         $query = DB::table('pesanan')->where('id_pelanggan', $customerId);
         switch ($filter['kategori'] ?? null) {
@@ -31,6 +31,10 @@ class BuyerOrderController extends Controller
             case 'dibatalkan':
                 $query->whereIn('status_pesanan', ['ditolak', 'dibatalkan']);
                 break;
+            case 'tunggakan':
+            case 'blokir':
+                $query->whereIn('status_pesanan', ['dp_dibayar', 'dikirim', 'menunggu_pelunasan', 'diterima']);
+                break;
         }
         $orders = $query->orderByDesc('id_pesanan')->paginate(20, ['kode_pesanan', 'tanggal', 'status_pesanan', 'status_penawaran', 'total', 'mata_uang']);
 
@@ -41,6 +45,25 @@ class BuyerOrderController extends Controller
     {
         $user = $request->user('sanctum');
         $customer = $user ? DB::table('pelanggan')->where('id_user', $user->id_user)->first() : null;
+
+        // Cek apakah akun pelanggan diblokir
+        if ($customer !== null && ! empty($customer->is_blocked)) {
+            abort(403, 'Akun Anda diblokir oleh admin. Silakan hubungi admin toko.');
+        }
+
+        // Cek apakah ada pesanan sebelumnya yang belum lunas
+        if ($customer !== null) {
+            $unpaidOrders = DB::table('pesanan')
+                ->where('id_pelanggan', $customer->id_pelanggan)
+                ->whereNotIn('status_pesanan', ['lunas', 'ditolak', 'dibatalkan', 'menunggu_persetujuan'])
+                ->get(['id_pesanan', 'total']);
+            foreach ($unpaidOrders as $ord) {
+                $paid = (float) DB::table('pembayaran')->where('id_pesanan', $ord->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
+                if ($paid < (float) $ord->total) {
+                    abort(409, 'Anda memiliki pesanan yang belum lunas. Selesaikan pelunasan terlebih dahulu sebelum melakukan pembelian kembali.');
+                }
+            }
+        }
 
         // Auto-fill profil jika user sudah login dan field tidak disertakan dari mobile
         if ($customer !== null) {
@@ -91,6 +114,8 @@ class BuyerOrderController extends Controller
             'shipping_quote_id' => 'nullable|string|size:48',
             'shipping_destination_label' => 'nullable|string|max:300',
             'catatan' => 'nullable|string|max:2000',
+            'is_po' => 'nullable|boolean',
+            'estimasi_kirim' => 'nullable|date_format:Y-m-d',
             'items' => 'required|array|min:1|max:50',
             'items.*.id_produk' => 'required|integer|distinct|exists:produk_lobster,id_produk',
             'items.*.jumlah' => 'required|numeric|min:0.01|max:100000',
@@ -149,6 +174,8 @@ class BuyerOrderController extends Controller
             $orderId = DB::table('pesanan')->insertGetId([
                 'kode_pesanan' => $code, 'id_pelanggan' => $customerId, 'tanggal' => now(), 'status_pesanan' => 'menunggu_persetujuan',
                 'mata_uang' => 'IDR', 'total' => $total, 'catatan' => $data['catatan'] ?? null,
+                'is_po' => ! empty($data['is_po']),
+                'estimasi_kirim' => $data['estimasi_kirim'] ?? null,
                 'data_pengiriman' => json_encode($shipping), 'token_akses_hash' => $user ? null : hash('sha256', $token),
                 'created_at' => now(), 'updated_at' => now(),
             ], 'id_pesanan');

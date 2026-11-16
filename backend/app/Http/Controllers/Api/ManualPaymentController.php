@@ -35,7 +35,19 @@ class ManualPaymentController extends Controller
             abort_if(DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'menunggu')->exists(), 409, 'Masih ada pembayaran yang menunggu. Periksa pembayaran sebelumnya sebelum mengirim lagi.');
             $paid = (float) DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
             $dpPaid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', 'dp')->where('status_bayar', 'dibayar')->exists();
-            abort_unless(($data['jenis'] === 'dp' && ! $dpPaid) || ($data['jenis'] === 'pelunasan' && $dpPaid), 409, 'Bayar DP terlebih dahulu, kemudian pelunasan.');
+            $orderDate = \Carbon\Carbon::parse($order->tanggal);
+            $isNextMonth = false;
+            if (! empty($order->estimasi_kirim)) {
+                $shipDate = \Carbon\Carbon::parse($order->estimasi_kirim);
+                $isNextMonth = ($shipDate->year > $orderDate->year) || ($shipDate->year === $orderDate->year && $shipDate->month > $orderDate->month);
+            }
+            $bolehDp = (bool) ($order->is_po || $isNextMonth);
+            if ($data['jenis'] === 'dp') {
+                abort_if($dpPaid, 409, 'DP sudah dibayar.');
+                abort_unless($bolehDp, 409, 'Pembayaran DP hanya diperbolehkan untuk pesanan Pre-Order (PO) atau pengiriman bulan berikutnya. Silakan lakukan pembayaran lunas.');
+            } elseif ($data['jenis'] === 'pelunasan') {
+                abort_if(! $dpPaid && $bolehDp, 409, 'Urutan pembayaran tidak sesuai. Bayar DP terlebih dahulu, kemudian pelunasan.');
+            }
             $percent = max(1, min(99, (int) config('services.midtrans.dp_percent', 50)));
             $amount = $data['jenis'] === 'dp' ? (int) ceil((float) $order->total * $percent / 100) : (int) round((float) $order->total - $paid);
             abort_if($amount <= 0 || $amount + $paid > (float) $order->total, 409, 'Tagihan sudah dibayar. Perbarui pesanan.');
