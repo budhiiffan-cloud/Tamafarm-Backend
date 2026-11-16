@@ -66,7 +66,7 @@ class DashboardController extends Controller
         $numDays = match ($periode) {
             '30hari' => 30,
             'bulan_ini' => Carbon::now()->day,
-            'semua' => 14, // default 14 hari terakhir untuk representasi grafik jika semua
+            'semua' => 14,
             default => 7,
         };
 
@@ -170,22 +170,27 @@ class DashboardController extends Controller
                 'status_penawaran' => $p->status_penawaran,
                 'status_text' => $statusText,
                 'status_color' => $statusColor,
+                'total' => (float) $p->total,
+                'tanggal' => $p->tanggal,
             ];
         }
 
         return response()->json([
-            'ringkasan' => [
-                'pesanan_baru' => $pesananBaru,
-                'menunggu_persetujuan' => $menungguPersetujuan,
-                'penawaran_aktif' => $penawaranAktif,
-                'penjualan_bulan_ini' => $formatJt($penjualanBulanIni),
-                'penjualan_bulan_ini_raw' => $penjualanBulanIni,
+            'status' => 'success',
+            'data' => [
+                'ringkasan' => [
+                    'pesanan_baru' => $pesananBaru,
+                    'menunggu_persetujuan' => $menungguPersetujuan,
+                    'penawaran_aktif' => $penawaranAktif,
+                    'penjualan_bulan_ini' => $formatJt($penjualanBulanIni),
+                    'penjualan_bulan_ini_raw' => $penjualanBulanIni,
+                ],
+                'penjualan_chart' => $penjualanChart,
+                'penjualan_7_hari' => $penjualanChart,
+                'produk_terlaris' => $produkTerlaris,
+                'pesanan_terbaru' => $pesananTerbaru,
+                'periode' => $periode,
             ],
-            'penjualan_chart' => $penjualanChart,
-            'penjualan_7_hari' => $penjualanChart, // backward compatibility
-            'produk_terlaris' => $produkTerlaris,
-            'pesanan_terbaru' => $pesananTerbaru,
-            'periode' => $periode,
         ]);
     }
 }

@@ -105,8 +105,19 @@ export default function BuyerOrderDetail() {
 
   if (!order) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-slate-500">
-        {error ? <p className="text-red-500">{error}</p> : 'Memuat data pesanan...'}
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm">
+        {error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 max-w-md mx-auto space-y-3">
+            <p className="font-bold text-red-700">Tidak dapat menampilkan pesanan</p>
+            <p className="text-xs text-red-600">{error}</p>
+            <div className="pt-2 flex justify-center gap-2">
+              <button onClick={load} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Coba Lagi</button>
+              <Link to="/pesanan" className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold">Ke Pesanan Saya</Link>
+            </div>
+          </div>
+        ) : (
+          <p className="text-slate-500 animate-pulse">Memuat data pesanan...</p>
+        )}
       </div>
     )
   }
