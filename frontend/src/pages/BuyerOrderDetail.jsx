@@ -13,6 +13,7 @@ export default function BuyerOrderDetail() {
   const [order, setOrder] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPaidBanner, setShowPaidBanner] = useState(true)
 
   const load = useCallback(async () => {
     try {
@@ -31,6 +32,13 @@ export default function BuyerOrderDetail() {
       load()
     }
   }, [load, authLoading, user])
+
+  useEffect(() => {
+    if (fullyPaid) {
+      const t = setTimeout(() => setShowPaidBanner(false), 5000)
+      return () => clearTimeout(t)
+    }
+  }, [fullyPaid])
 
   useEffect(() => {
     if (authLoading) return
@@ -114,11 +122,12 @@ export default function BuyerOrderDetail() {
   const canPayBalance = isOfferAccepted && dpPaid && !fullyPaid && remainingPayment > 0
     && !order.simulasi_pembayaran && !['ditolak', 'dibatalkan'].includes(order.status_pesanan)
 
-  // Stepper steps calculation
+  const hasAnyPayment = dpPaid || fullyPaid || (Number(order.total_dibayar || 0) > 0)
+  const paymentStepLabel = fullyPaid ? 'Pembayaran Lunas' : 'Pembayaran DP'
   const steps = [
     { label: 'Pesanan Masuk', done: true },
     { label: 'Penawaran Admin', done: isOfferAccepted || isWaitingOffer },
-    { label: 'Pembayaran DP', done: dpPaid },
+    { label: paymentStepLabel, done: hasAnyPayment },
     { label: 'Pengiriman', done: isShipped || isCompleted },
     { label: 'Selesai', done: isCompleted },
   ]
@@ -276,7 +285,15 @@ export default function BuyerOrderDetail() {
         </div>
       )}
 
-      {fullyPaid && <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-800">Pembayaran sudah lunas. Tidak ada pembayaran tambahan yang diperlukan.</div>}
+      {fullyPaid && showPaidBanner && (
+        <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 flex items-center justify-between shadow-2xs animate-in fade-in transition-all">
+          <div className="flex items-center gap-2">
+            <span className="text-base">✅</span>
+            <span>Pembayaran berhasil diverifikasi & lunas! Pesanan Anda sedang disiapkan untuk dikirim.</span>
+          </div>
+          <button onClick={() => setShowPaidBanner(false)} className="text-emerald-900 font-bold hover:opacity-75 text-sm ml-3">×</button>
+        </div>
+      )}
 
       {canPayBalance && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
