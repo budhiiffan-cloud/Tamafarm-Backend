@@ -15,6 +15,14 @@ export default function BuyerOrderDetail() {
   const [busy, setBusy] = useState(false)
   const [showPaidBanner, setShowPaidBanner] = useState(true)
 
+  useEffect(() => {
+    const isPaid = order && (order.status_pesanan === 'lunas' || (Number(order.total) - Number(order.total_dibayar || 0)) <= 0)
+    if (isPaid) {
+      const t = setTimeout(() => setShowPaidBanner(false), 5000)
+      return () => clearTimeout(t)
+    }
+  }, [order?.status_pesanan, order?.total, order?.total_dibayar])
+
   const load = useCallback(async () => {
     try {
       const response = await api.get(`/pesanan/${code}`, orderHeaders(token))
@@ -32,13 +40,6 @@ export default function BuyerOrderDetail() {
       load()
     }
   }, [load, authLoading, user])
-
-  useEffect(() => {
-    if (fullyPaid) {
-      const t = setTimeout(() => setShowPaidBanner(false), 5000)
-      return () => clearTimeout(t)
-    }
-  }, [fullyPaid])
 
   useEffect(() => {
     if (authLoading) return
