@@ -26,7 +26,7 @@ Route::post('/lupa-password', [AuthController::class, 'lupaPassword'])->middlewa
 Route::get('/produk-terlaris', [ProdukController::class, 'popular']);
 Route::get('/produk', [ProdukController::class, 'index']);
 Route::get('/produk/{produk}', [ProdukController::class, 'show']);
-Route::post('/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:10,1');
+Route::post('/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:60,1');
 Route::get('/pesanan/{code}', [BuyerOrderController::class, 'show'])->middleware('throttle:60,1');
 Route::post('/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
 Route::post('/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
@@ -55,7 +55,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pembeli/firebase/session', function () {
             return response()->json(['success' => true, 'message' => 'Firebase session aktif']);
         });
-        Route::post('/pembeli/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('/pembeli/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:60,1');
         Route::get('/pembeli/pesanan/{code}', [BuyerOrderController::class, 'show']);
         Route::post('/pembeli/pesanan/{code}/bukti', [ManualPaymentController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/pembeli/pesanan/{code}/bukti/{payment}', [ManualPaymentController::class, 'show'])->middleware('throttle:30,1');
