@@ -16,8 +16,48 @@ class OrderAccess
         return $firstPayment !== null ? $firstPayment->metode === 'simulasi' : (bool) config('services.payment_simulation');
     }
 
+    public function checkPendingPayments(stdClass $order): void
+    {
+        if (config('services.midtrans.server_key')) {
+            $pending = DB::table('pembayaran')
+                ->where('id_pesanan', $order->id_pesanan)
+                ->where('status_bayar', 'menunggu')
+                ->whereNotNull('id_transaksi')
+                ->get();
+            foreach ($pending as $p) {
+                try {
+                    $res = \Illuminate\Support\Facades\Http::withBasicAuth((string) config('services.midtrans.server_key'), '')
+                        ->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(3)->timeout(5)
+                        ->get('https://api.sandbox.midtrans.com/v2/'.rawurlencode($p->id_transaksi).'/status');
+                    if ($res->successful() && is_array($res->json())) {
+                        $status = $res->json();
+                        $state = $status['transaction_status'] ?? '';
+                        $paid = in_array($state, ['settlement', 'capture'], true)
+                            && (string) ($status['status_code'] ?? '') === '200'
+                            && ($status['fraud_status'] ?? ($state === 'capture' ? '' : 'accept')) === 'accept';
+                        if ($paid) {
+                            DB::table('pembayaran')->where('id_pembayaran', $p->id_pembayaran)->update([
+                                'status_bayar' => 'dibayar',
+                                'metode' => $status['payment_type'] ?? 'midtrans',
+                                'waktu_bayar' => now(),
+                                'updated_at' => now(),
+                            ]);
+                            $paidTotal = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
+                            $nextStatus = (float) $paidTotal >= (float) $order->total ? 'lunas' : 'dp_dibayar';
+                            DB::table('pesanan')->where('id_pesanan', $order->id_pesanan)->update(['status_pesanan' => $nextStatus, 'updated_at' => now()]);
+                            $order->status_pesanan = $nextStatus;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // ignore network timeout on quick check
+                }
+            }
+        }
+    }
+
     public function checkAutoConfirm(stdClass $order): stdClass
     {
+        $this->checkPendingPayments($order);
         // Auto-confirm jika pesanan berstatus dikirim dan sudah lewat 3 hari
         if ($order->status_pesanan === 'dikirim') {
             $shipment = DB::table('pengiriman')->where('id_pesanan', $order->id_pesanan)->first();

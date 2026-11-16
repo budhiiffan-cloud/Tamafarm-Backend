@@ -34,8 +34,13 @@ export default function BuyerOrderDetail() {
 
   useEffect(() => {
     if (authLoading) return
-    const refreshVisible = () => { if (document.visibilityState === 'visible') load() }
-    const timer = window.setInterval(refreshVisible, 15000)
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    // Cek setiap 3 detik jika pesanan belum lunas agar langsung update otomatis tanpa refresh manual
+    const isPendingPay = order && !['lunas', 'ditolak', 'dibatalkan'].includes(order.status_pesanan)
+    const interval = isPendingPay ? 3000 : 15000
+    const timer = window.setInterval(refreshVisible, interval)
     window.addEventListener('focus', refreshVisible)
     document.addEventListener('visibilitychange', refreshVisible)
     return () => {
@@ -43,7 +48,7 @@ export default function BuyerOrderDetail() {
       window.removeEventListener('focus', refreshVisible)
       document.removeEventListener('visibilitychange', refreshVisible)
     }
-  }, [authLoading, load])
+  }, [authLoading, load, order?.status_pesanan])
 
   async function decision(keputusan) {
     setBusy(true)

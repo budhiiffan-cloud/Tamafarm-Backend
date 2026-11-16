@@ -52,6 +52,7 @@ export default function Pelanggan() {
     try {
       const res = await api.post(`/pengelolaan/pelanggan/${cust.id_pelanggan}/toggle-block`)
       setMsg(res.message)
+      setTimeout(() => setMsg(''), 3500)
       loadCustomers()
       if (selected?.id_pelanggan === cust.id_pelanggan) {
         setSelected((prev) => ({ ...prev, is_blocked: res.is_blocked }))
@@ -71,6 +72,7 @@ export default function Pelanggan() {
     try {
       const res = await api.del(`/pengelolaan/pelanggan/${cust.id_pelanggan}`)
       setMsg(res.message)
+      setTimeout(() => setMsg(''), 3500)
       if (selected?.id_pelanggan === cust.id_pelanggan) {
         setSelected(null)
       }
