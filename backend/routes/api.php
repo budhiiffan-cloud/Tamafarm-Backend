@@ -27,8 +27,8 @@ Route::get('/produk-terlaris', [ProdukController::class, 'popular']);
 Route::get('/produk', [ProdukController::class, 'index']);
 Route::get('/produk/{produk}', [ProdukController::class, 'show']);
 Route::post('/pesanan', [BuyerOrderController::class, 'store'])->middleware('throttle:60,1');
-Route::get('/pesanan/{code}', [BuyerOrderController::class, 'show'])->middleware('throttle:60,1');
-Route::post('/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
+Route::get('/pesanan/{code}', [BuyerOrderController::class, 'show'])->middleware('throttle:300,1');
+Route::post('/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:60,1');
 Route::post('/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
 Route::post('/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:60,1');
 Route::post('/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:60,1');
@@ -45,7 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/kategori', [KategoriController::class, 'index']);
 
     Route::middleware('role:pelanggan')->group(function () {
-        Route::post('/pembeli/firebase/session', [FirebaseController::class, 'session'])->middleware('throttle:10,1');
+        Route::post('/pembeli/firebase/session', [FirebaseController::class, 'session'])->middleware('throttle:120,1');
         Route::post('/pembeli/firebase/perangkat', [FirebaseController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('/pembeli/firebase/perangkat', [FirebaseController::class, 'destroy'])->middleware('throttle:30,1');
         Route::get('/pembeli/produk-sering-dibeli', [ProdukController::class, 'frequent']);
@@ -59,7 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pembeli/pesanan/{code}', [BuyerOrderController::class, 'show']);
         Route::post('/pembeli/pesanan/{code}/bukti', [ManualPaymentController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/pembeli/pesanan/{code}/bukti/{payment}', [ManualPaymentController::class, 'show'])->middleware('throttle:30,1');
-        Route::post('/pembeli/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:10,1');
+        Route::post('/pembeli/pesanan/{code}/penawaran', [BuyerOrderController::class, 'decision'])->middleware('throttle:60,1');
         Route::post('/pembeli/pesanan/{code}/diterima', [BuyerOrderController::class, 'received'])->middleware('throttle:10,1');
         Route::post('/pembeli/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])->middleware('throttle:60,1');
         Route::post('/pembeli/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:60,1');

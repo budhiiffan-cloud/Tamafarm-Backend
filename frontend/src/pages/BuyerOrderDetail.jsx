@@ -46,9 +46,9 @@ export default function BuyerOrderDetail() {
     const refreshVisible = () => {
       if (document.visibilityState === 'visible') load()
     }
-    // Cek setiap 3 detik jika pesanan belum lunas agar langsung update otomatis tanpa refresh manual
-    const isPendingPay = order && !['lunas', 'ditolak', 'dibatalkan'].includes(order.status_pesanan)
-    const interval = isPendingPay ? 3000 : 15000
+    // Polling hanya saat menunggu pembayaran DP atau pelunasan (setelah penawaran diterima)
+    const isWaitingPayment = order && order.status_penawaran === 'diterima' && !['lunas', 'ditolak', 'dibatalkan'].includes(order.status_pesanan)
+    const interval = isWaitingPayment ? 4000 : 20000
     const timer = window.setInterval(refreshVisible, interval)
     window.addEventListener('focus', refreshVisible)
     document.addEventListener('visibilitychange', refreshVisible)
