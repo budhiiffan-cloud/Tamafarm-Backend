@@ -481,7 +481,7 @@ export default function Pesanan() {
 
                 {/* Form Input Resi Pengiriman */}
                 {order.status_penawaran === 'diterima' &&
-                  order.pembayaran.some((p) => p.jenis === 'dp' && p.status_bayar === 'dibayar') &&
+                  order.pembayaran?.some((p) => p.status_bayar === 'dibayar') &&
                   order.pengiriman?.status_pengiriman !== 'diterima' && (
                     <form
                       onSubmit={(e) => {

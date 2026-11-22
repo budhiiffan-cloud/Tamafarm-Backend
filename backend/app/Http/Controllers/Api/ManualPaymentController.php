@@ -36,6 +36,7 @@ class ManualPaymentController extends Controller
             $paid = (float) DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('status_bayar', 'dibayar')->sum('jumlah');
             $dpPaid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', 'dp')->where('status_bayar', 'dibayar')->exists();
             if ($data['jenis'] === 'dp') {
+                abort_unless($this->access->canPayDp($order), 422, 'Pembayaran DP hanya diperbolehkan untuk pesanan Pre-Order (PO) atau pengiriman bulan depan. Pesanan reguler wajib dibayar lunas.');
                 abort_if($dpPaid, 409, 'DP sudah dibayar.');
             }
             $percent = max(1, min(99, (int) config('services.midtrans.dp_percent', 50)));

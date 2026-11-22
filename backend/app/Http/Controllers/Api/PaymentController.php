@@ -98,6 +98,7 @@ class PaymentController extends Controller
             abort_if((float) $paid >= (float) $order->total, 409, 'Pesanan sudah lunas.');
             $dpPaid = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', 'dp')->where('status_bayar', 'dibayar')->exists();
             if ($data['jenis'] === 'dp') {
+                abort_unless($this->access->canPayDp($order), 422, 'Pembayaran DP hanya diperbolehkan untuk pesanan Pre-Order (PO) atau pengiriman bulan depan. Pesanan reguler wajib dibayar lunas.');
                 abort_if($dpPaid, 409, 'DP sudah dibayar.');
             }
             $existing = DB::table('pembayaran')->where('id_pesanan', $order->id_pesanan)->where('jenis', $data['jenis'])->where('status_bayar', 'menunggu')->orderByDesc('id_pembayaran')->first();

@@ -140,7 +140,11 @@ export default function BuyerOrderDetail() {
     && !order.simulasi_pembayaran && !['ditolak', 'dibatalkan'].includes(order.status_pesanan)
 
   const hasAnyPayment = dpPaid || fullyPaid || (Number(order.total_dibayar || 0) > 0)
-  const paymentStepLabel = fullyPaid ? 'Pembayaran Lunas' : 'Pembayaran DP'
+  const paymentStepLabel = fullyPaid
+    ? 'Pembayaran Lunas'
+    : order.boleh_dp
+    ? 'Pembayaran DP'
+    : 'Pembayaran'
   const steps = [
     { label: 'Pesanan Masuk', done: true },
     { label: 'Penawaran Admin', done: isOfferAccepted || isWaitingOffer },
@@ -251,37 +255,43 @@ export default function BuyerOrderDetail() {
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs space-y-4">
           <div>
             <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
-              Pilihan Pembayaran Pesanan
+              {order.boleh_dp ? 'Pilihan Pembayaran Pesanan' : 'Pembayaran Pesanan'}
             </span>
             <h2 className="text-base font-bold text-slate-900 mt-0.5">
-              Penawaran Disetujui. Silakan Pilih Metode Pembayaran
+              Penawaran Disetujui. Silakan {order.boleh_dp ? 'Pilih Metode Pembayaran' : 'Lakukan Pembayaran Lunas'}
             </h2>
             <p className="text-xs text-slate-600 mt-1">
-              Anda dapat memilih membayar Down Payment (DP 50%) terlebih dahulu atau langsung membayar Lunas.
+              {order.boleh_dp
+                ? 'Pesanan ini memenuhi kriteria Pre-Order (PO) / pengiriman bulan depan. Anda dapat memilih membayar Down Payment (DP 50%) terlebih dahulu atau langsung membayar Lunas.'
+                : 'Pesanan reguler wajib dibayar lunas (100%) untuk segera diproses dan dikirim.'}
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            {/* Opsi DP */}
-            <div className="rounded-xl border border-emerald-300 bg-white p-4 flex flex-col justify-between shadow-2xs">
-              <div>
-                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 mb-1">Opsi 1: DP 50%</span>
-                <p className="text-xs text-slate-500">Bayar uang muka terlebih dahulu:</p>
-                <p className="text-lg font-extrabold text-slate-900 mt-1">{rupiah(Math.round(order.total * 0.5))}</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Sisa pelunasan dibayar saat pesanan siap/dikirim.</p>
+          <div className={`grid grid-cols-1 ${order.boleh_dp ? 'sm:grid-cols-2' : 'max-w-md'} gap-4 pt-2`}>
+            {/* Opsi DP - HANYA MUNCUL JIKA order.boleh_dp == true */}
+            {order.boleh_dp && (
+              <div className="rounded-xl border border-emerald-300 bg-white p-4 flex flex-col justify-between shadow-2xs">
+                <div>
+                  <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 mb-1">Opsi 1: DP 50%</span>
+                  <p className="text-xs text-slate-500">Bayar uang muka terlebih dahulu:</p>
+                  <p className="text-lg font-extrabold text-slate-900 mt-1">{rupiah(Math.round(order.total * 0.5))}</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Sisa pelunasan dibayar saat pesanan siap/dikirim.</p>
+                </div>
+                <button
+                  onClick={() => pay('dp')}
+                  disabled={busy}
+                  className="mt-4 w-full rounded-xl bg-amber-600 hover:bg-amber-700 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {busy ? 'Memproses...' : 'Bayar DP (50%)'}
+                </button>
               </div>
-              <button
-                onClick={() => pay('dp')}
-                disabled={busy}
-                className="mt-4 w-full rounded-xl bg-amber-600 hover:bg-amber-700 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {busy ? 'Memproses...' : 'Bayar DP (50%)'}
-              </button>
-            </div>
+            )}
 
             {/* Opsi Lunas */}
             <div className="rounded-xl border border-emerald-300 bg-white p-4 flex flex-col justify-between shadow-2xs">
               <div>
-                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 mb-1">Opsi 2: Bayar Lunas</span>
+                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 mb-1">
+                  {order.boleh_dp ? 'Opsi 2: Bayar Lunas' : 'Pembayaran Penuh (100%)'}
+                </span>
                 <p className="text-xs text-slate-500">Bayar penuh seluruh total tagihan:</p>
                 <p className="text-lg font-extrabold text-slate-900 mt-1">{rupiah(order.total)}</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">Pesanan langsung diproses tanpa tagihan susulan.</p>

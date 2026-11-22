@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useFetch } from '../lib/useFetch'
 import { guestOrders, rememberOrder, statusLabel } from '../lib/orders'
@@ -7,8 +7,29 @@ import { rupiah } from '../lib/format'
 
 export default function BuyerOrders() {
   const { user, loading: authLoading } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialCategory = searchParams.get('kategori') || ''
   const [page, setPage] = useState(1)
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState(initialCategory)
+
+  useEffect(() => {
+    const qCat = searchParams.get('kategori') || ''
+    if (qCat !== category) {
+      setCategory(qCat)
+      setPage(1)
+    }
+  }, [searchParams])
+
+  const handleCategoryChange = (newCat) => {
+    setCategory(newCat)
+    setPage(1)
+    if (newCat) {
+      setSearchParams({ kategori: newCat })
+    } else {
+      setSearchParams({})
+    }
+  }
+
   const { data, loading, error, reload } = useFetch(user?.role === 'pelanggan' ? `/pembeli/pesanan?page=${page}&kategori=${category}` : null)
   const [code, setCode] = useState('')
   const [token, setToken] = useState('')
@@ -40,7 +61,7 @@ export default function BuyerOrders() {
             <span className="text-xs font-semibold text-slate-600 whitespace-nowrap">Filter:</span>
             <select
               value={category}
-              onChange={(e) => { setCategory(e.target.value); setPage(1) }}
+              onChange={(e) => handleCategoryChange(e.target.value)}
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-800 shadow-2xs"
             >
               <option value="">Semua pesanan</option>
@@ -69,28 +90,54 @@ export default function BuyerOrders() {
             </div>
           ) : user?.role === 'pelanggan' ? (
             <div className="space-y-4">
+              {(category === 'tunggakan' || category === 'blokir') && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 flex items-start gap-3 shadow-2xs">
+                  <span className="text-xl leading-none">⚠️</span>
+                  <div>
+                    <strong className="block font-bold text-sm text-amber-950 mb-0.5">Tagihan Belum Lunas Terdeteksi</strong>
+                    <span>
+                      Untuk dapat melakukan pemesanan baru, Anda harus menyelesaikan pelunasan pesanan di bawah ini terlebih dahulu. Klik pada pesanan untuk membuka halaman pembayaran pelunasan.
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {data?.data?.length ? (
-                data.data.map((order) => (
-                  <Link
-                    key={order.kode_pesanan}
-                    to={`/pesanan/${order.kode_pesanan}`}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] hover:shadow-md transition-all group"
-                  >
-                    <div>
-                      <p className="font-bold text-slate-900 group-hover:text-[#dc4c3e] transition-colors font-mono">
-                        {order.kode_pesanan}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500 capitalize">
-                        Status: <span className="font-semibold text-slate-800">{statusLabel(order.status_pesanan)}</span>
-                        {order.tanggal && <span className="text-slate-400 block sm:inline sm:ml-2">· {order.tanggal}</span>}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-extrabold text-slate-900 text-base">{rupiah(order.total)}</p>
-                      <span className="text-xs text-[#dc4c3e] font-semibold mt-0.5 inline-block">Lihat Detail →</span>
-                    </div>
-                  </Link>
-                ))
+                data.data.map((order) => {
+                  const isUnpaid = ['dp_dibayar', 'dikirim', 'menunggu_pelunasan', 'diterima'].includes(order.status_pesanan)
+                  return (
+                    <Link
+                      key={order.kode_pesanan}
+                      to={`/pesanan/${order.kode_pesanan}`}
+                      className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] hover:shadow-md transition-all group ${
+                        isUnpaid ? 'border-amber-200 bg-amber-50/20' : 'border-slate-100'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-bold text-slate-900 group-hover:text-[#dc4c3e] transition-colors font-mono">
+                            {order.kode_pesanan}
+                          </p>
+                          {isUnpaid && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                              Belum Lunas
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500 capitalize">
+                          Status: <span className="font-semibold text-slate-800">{statusLabel(order.status_pesanan)}</span>
+                          {order.tanggal && <span className="text-slate-400 block sm:inline sm:ml-2">· {order.tanggal}</span>}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-extrabold text-slate-900 text-base">{rupiah(order.total)}</p>
+                        <span className="text-xs text-[#dc4c3e] font-semibold mt-0.5 inline-block group-hover:underline">
+                          {isUnpaid ? 'Bayar Pelunasan →' : 'Lihat Detail →'}
+                        </span>
+                      </div>
+                    </Link>
+                  )
+                })
               ) : (
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center text-sm text-slate-500">
                   Belum ada pesanan pada kategori ini.{' '}

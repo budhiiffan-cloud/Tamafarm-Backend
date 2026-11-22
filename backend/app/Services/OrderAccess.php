@@ -16,6 +16,18 @@ class OrderAccess
         return $firstPayment !== null ? $firstPayment->metode === 'simulasi' : (bool) config('services.payment_simulation');
     }
 
+    public function canPayDp(stdClass $order): bool
+    {
+        $orderDate = Carbon::parse($order->tanggal);
+        $isNextMonth = false;
+        if (! empty($order->estimasi_kirim)) {
+            $shipDate = Carbon::parse($order->estimasi_kirim);
+            $isNextMonth = ($shipDate->year > $orderDate->year) || ($shipDate->year === $orderDate->year && $shipDate->month > $orderDate->month);
+        }
+
+        return (bool) (! empty($order->is_po) || $isNextMonth);
+    }
+
     public function checkPendingPayments(stdClass $order): void
     {
         if (config('services.midtrans.server_key')) {
@@ -127,13 +139,7 @@ class OrderAccess
         $data['nominal_dp'] = (int) ceil((float) $order->total * $data['dp_persen'] / 100);
 
         // Syarat DP: Pre-Order (PO) ATAU pengiriman bulan berikutnya
-        $orderDate = Carbon::parse($order->tanggal);
-        $isNextMonth = false;
-        if (! empty($order->estimasi_kirim)) {
-            $shipDate = Carbon::parse($order->estimasi_kirim);
-            $isNextMonth = ($shipDate->year > $orderDate->year) || ($shipDate->year === $orderDate->year && $shipDate->month > $orderDate->month);
-        }
-        $data['boleh_dp'] = (bool) ($order->is_po || $isNextMonth);
+        $data['boleh_dp'] = $this->canPayDp($order);
 
         $data['transfer'] = config('services.transfer');
         $data['simulasi_pembayaran'] = $this->simulation((int) $order->id_pesanan);

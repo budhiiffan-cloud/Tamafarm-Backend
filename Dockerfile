@@ -17,6 +17,7 @@ COPY backend/ ./
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && rm -f bootstrap/cache/*.php \
     && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
+    && mkdir -p /opt/default-produk-images && cp -r storage/app/public/produk/* /opt/default-produk-images/ 2>/dev/null || true \
     && chown -R www-data:www-data storage bootstrap/cache
 RUN echo 'upload_max_filesize=12M\npost_max_size=14M' > /usr/local/etc/php/conf.d/uploads.ini
 COPY --from=frontend /build/dist/ ./public/

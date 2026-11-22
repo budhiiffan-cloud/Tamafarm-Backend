@@ -162,8 +162,16 @@ export default function Checkout() {
       </div>
 
       {message && (
-        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-600">
-          {message}
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <span>{message}</span>
+          {(message.toLowerCase().includes('belum lunas') || message.toLowerCase().includes('blokir')) && (
+            <Link
+              to="/pesanan?kategori=tunggakan"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shrink-0 shadow-2xs transition-all active:scale-95"
+            >
+              Bayar Tagihan Belum Lunas →
+            </Link>
+          )}
         </div>
       )}
 
