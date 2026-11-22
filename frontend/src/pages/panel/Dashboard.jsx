@@ -253,71 +253,87 @@ export default function Dashboard() {
 
       {/* Row: Produk Paling Laris */}
       <div className="rounded-2xl border border-slate-100 bg-white p-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-        <div className="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              🔥 Produk Paling Laris ({periodeLabel})
+              🔥 Grafik Produk Paling Laris ({periodeLabel})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Daftar lobster dan paket budidaya dengan volume penjualan tertinggi pada periode {periodeLabel}.
+              Visualisasi peringkat lobster dan paket budidaya dengan volume penjualan tertinggi pada periode {periodeLabel}.
             </p>
           </div>
           <Link
             to={user?.role === 'pemilik' ? '/panel/laporan' : '/panel/produk'}
-            className="text-xs font-semibold text-[#dc4c3e] hover:underline"
+            className="text-xs font-semibold text-[#dc4c3e] hover:underline whitespace-nowrap"
           >
             {user?.role === 'pemilik' ? 'Lihat Laporan Penjualan →' : 'Kelola Stok Produk →'}
           </Link>
         </div>
 
         {(!produkTerlaris || produkTerlaris.length === 0) ? (
-          <div className="py-8 text-center text-sm text-slate-400">
+          <div className="py-12 text-center text-sm text-slate-400">
             Belum ada penjualan produk pada periode {periodeLabel}.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-slate-50/80 text-xs font-bold text-slate-700 uppercase tracking-wider">
-                <tr>
-                  <th className="px-4 py-3">Peringkat</th>
-                  <th className="px-4 py-3">Nama Produk Lobster</th>
-                  <th className="px-4 py-3 text-center">Volume Terjual</th>
-                  <th className="px-4 py-3 text-right">Total Pendapatan</th>
-                  <th className="px-4 py-3 text-center">Kontribusi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {produkTerlaris.map((p, idx) => (
-                  <tr key={p.nama_produk} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-4 py-3.5 font-bold text-slate-700">
-                      {idx === 0 ? '🥇 #1' : idx === 1 ? '🥈 #2' : idx === 2 ? '🥉 #3' : `#${idx + 1}`}
-                    </td>
-                    <td className="px-4 py-3.5 font-semibold text-slate-900">
-                      {p.nama_produk}
-                    </td>
-                    <td className="px-4 py-3.5 text-center font-bold text-emerald-700">
-                      {qty(p.total_terjual)} {p.satuan || ''}
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-900">
-                      {rupiah(p.total_pendapatan)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-center gap-2">
-                        <div className="w-20 bg-slate-100 rounded-full h-2 overflow-hidden">
-                          <div
-                            className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
-                            style={{ width: `${Math.min(100, Math.max(5, p.persentase || 0))}%` }}
-                          />
-                        </div>
-                        <span className="text-xs font-medium text-slate-500 w-10 text-right">
-                          {p.persentase || 0}%
+          <div className="space-y-4">
+            {(() => {
+              const maxTerjual = Math.max(...produkTerlaris.map((p) => Number(p.total_terjual) || 0), 1)
+
+              return produkTerlaris.map((p, idx) => {
+                const terjual = Number(p.total_terjual) || 0
+                const percent = Math.min(100, Math.max(6, Math.round((terjual / maxTerjual) * 100)))
+
+                const badge =
+                  idx === 0
+                    ? { icon: '🥇', label: '#1', bg: 'bg-amber-100 text-amber-800 border-amber-300' }
+                    : idx === 1
+                    ? { icon: '🥈', label: '#2', bg: 'bg-slate-200 text-slate-800 border-slate-300' }
+                    : idx === 2
+                    ? { icon: '🥉', label: '#3', bg: 'bg-orange-100 text-orange-800 border-orange-300' }
+                    : { icon: '', label: `#${idx + 1}`, bg: 'bg-slate-100 text-slate-600 border-slate-200' }
+
+                return (
+                  <div
+                    key={p.nama_produk}
+                    className="group rounded-xl border border-slate-100 p-4 transition-all duration-200 hover:border-slate-200 hover:shadow-xs bg-white"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                      {/* Nama Produk & Peringkat */}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className={`inline-flex items-center justify-center rounded-lg border px-2 py-0.5 text-xs font-bold ${badge.bg}`}>
+                          {badge.icon ? `${badge.icon} ${badge.label}` : badge.label}
+                        </span>
+                        <span className="font-bold text-slate-900 text-sm truncate">
+                          {p.nama_produk}
                         </span>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+                      {/* Detail Penjualan */}
+                      <div className="flex items-center gap-3 text-xs sm:text-sm">
+                        <span className="font-extrabold text-slate-900">
+                          {qty(p.total_terjual)} {p.satuan || ''}
+                        </span>
+                        <span className="text-slate-300">|</span>
+                        <span className="font-mono font-semibold text-slate-700">
+                          {rupiah(p.total_pendapatan)}
+                        </span>
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                          {p.persentase || 0}% omset
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Batang Grafik Bar Horizontal */}
+                    <div className="relative h-4 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        style={{ width: `${percent}%` }}
+                        className="h-full rounded-full bg-[#dc4c3e] transition-all duration-500 group-hover:brightness-110"
+                      />
+                    </div>
+                  </div>
+                )
+              })
+            })()}
           </div>
         )}
       </div>
