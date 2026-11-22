@@ -11,6 +11,8 @@ export default function Dashboard() {
   const [periode, setPeriode] = useState('1bulan')
   const { data, loading, error, reload } = useFetch(`/pengelolaan/dashboard?periode=${periode}`)
   const [hoveredBar, setHoveredBar] = useState(null)
+  const [viewModeProduk, setViewModeProduk] = useState('grafik')
+  const [metricProduk, setMetricProduk] = useState('volume')
 
   if (error || (!loading && !data)) {
     return (
@@ -134,11 +136,6 @@ export default function Dashboard() {
                 <p className="text-xs text-slate-500 mt-0.5">Total omset: <strong className="text-slate-800">{rupiah(totalChartSales)}</strong></p>
               )}
             </div>
-            {hoveredBar !== null && chartData[hoveredBar] && (
-              <span className="text-xs font-semibold text-[#dc4c3e]">
-                {chartData[hoveredBar].label}: {rupiah(chartData[hoveredBar].total)}
-              </span>
-            )}
           </div>
 
           {/* Bar Chart */}
@@ -258,28 +255,163 @@ export default function Dashboard() {
 
       {/* Row: Produk Paling Laris */}
       <div className="rounded-2xl border border-slate-100 bg-white p-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-        <div className="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
               🔥 Produk Paling Laris ({periodeLabel})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Daftar lobster dan paket budidaya dengan volume penjualan tertinggi pada periode {periodeLabel}.
+              Grafik peringkat lobster dan paket budidaya dengan penjualan tertinggi pada periode {periodeLabel}.
             </p>
           </div>
-          <Link
-            to={user?.role === 'pemilik' ? '/panel/laporan' : '/panel/produk'}
-            className="text-xs font-semibold text-[#dc4c3e] hover:underline"
-          >
-            {user?.role === 'pemilik' ? 'Lihat Laporan Penjualan →' : 'Kelola Stok Produk →'}
-          </Link>
+
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {/* Toggle Mode Tampilan: Grafik / Tabel */}
+            <div className="inline-flex rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setViewModeProduk('grafik')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
+                  viewModeProduk === 'grafik'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>📊</span>
+                <span>Grafik</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewModeProduk('tabel')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
+                  viewModeProduk === 'tabel'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>📋</span>
+                <span>Tabel</span>
+              </button>
+            </div>
+
+            {/* Toggle Metrik untuk Grafik (Volume vs Omset) */}
+            {viewModeProduk === 'grafik' && (
+              <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setMetricProduk('volume')}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                    metricProduk === 'volume'
+                      ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Volume (Qty)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMetricProduk('pendapatan')}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                    metricProduk === 'pendapatan'
+                      ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Omset (Rp)
+                </button>
+              </div>
+            )}
+
+            <Link
+              to={user?.role === 'pemilik' ? '/panel/laporan' : '/panel/produk'}
+              className="text-xs font-semibold text-[#dc4c3e] hover:underline whitespace-nowrap ml-1"
+            >
+              {user?.role === 'pemilik' ? 'Laporan Penjualan →' : 'Kelola Stok →'}
+            </Link>
+          </div>
         </div>
 
         {(!produkTerlaris || produkTerlaris.length === 0) ? (
-          <div className="py-8 text-center text-sm text-slate-400">
+          <div className="py-12 text-center text-sm text-slate-400">
             Belum ada penjualan produk pada periode {periodeLabel}.
           </div>
+        ) : viewModeProduk === 'grafik' ? (
+          /* TAMPILAN GRAFIK HORIZONTAL BAR */
+          <div className="space-y-4 pt-2">
+            {(() => {
+              const maxVolume = Math.max(...produkTerlaris.map((p) => Number(p.total_terjual) || 0), 1)
+              const maxRevenue = Math.max(...produkTerlaris.map((p) => Number(p.total_pendapatan) || 0), 1)
+
+              return produkTerlaris.map((p, idx) => {
+                const isVolume = metricProduk === 'volume'
+                const val = isVolume ? Number(p.total_terjual) || 0 : Number(p.total_pendapatan) || 0
+                const maxVal = isVolume ? maxVolume : maxRevenue
+                const barPercent = Math.min(100, Math.max(8, Math.round((val / maxVal) * 100)))
+
+                const badgeBg =
+                  idx === 0
+                    ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-300'
+                    : idx === 1
+                    ? 'bg-slate-200 text-slate-800 ring-1 ring-slate-300'
+                    : idx === 2
+                    ? 'bg-orange-100 text-orange-800 ring-1 ring-orange-300'
+                    : 'bg-slate-100 text-slate-600'
+
+                const barColor =
+                  idx === 0
+                    ? 'from-[#dc4c3e] to-[#ff6b57]'
+                    : idx === 1
+                    ? 'from-[#e05649] to-[#fb7185]'
+                    : idx === 2
+                    ? 'from-[#ea580c] to-[#f97316]'
+                    : 'from-slate-600 to-slate-400'
+
+                return (
+                  <div
+                    key={p.nama_produk}
+                    className="group rounded-xl border border-slate-100 p-3.5 hover:border-slate-200 hover:bg-slate-50/50 transition-all duration-200"
+                  >
+                    {/* Header Item */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`inline-flex items-center justify-center rounded-lg px-2 py-0.5 text-xs font-bold ${badgeBg}`}
+                        >
+                          {idx === 0 ? '🥇 #1' : idx === 1 ? '🥈 #2' : idx === 2 ? '🥉 #3' : `#${idx + 1}`}
+                        </span>
+                        <span className="font-semibold text-slate-900 text-sm truncate">
+                          {p.nama_produk}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3 text-xs sm:text-sm">
+                        <span className="font-bold text-slate-800">
+                          {qty(p.total_terjual)} {p.satuan || ''}
+                        </span>
+                        <span className="text-slate-400">•</span>
+                        <span className="font-mono font-semibold text-slate-600">
+                          {rupiah(p.total_pendapatan)}
+                        </span>
+                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                          {p.persentase || 0}% omset
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Progress Bar Grafik Horizontal */}
+                    <div className="relative h-3 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full bg-gradient-to-r ${barColor} transition-all duration-500 group-hover:brightness-105`}
+                        style={{ width: `${barPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                )
+              })
+            })()}
+          </div>
         ) : (
+          /* TAMPILAN TABEL RINCIAN */
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-50/80 text-xs font-bold text-slate-700 uppercase tracking-wider">
