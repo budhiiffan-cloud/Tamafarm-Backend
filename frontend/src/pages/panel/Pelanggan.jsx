@@ -10,8 +10,6 @@ export default function Pelanggan() {
   const [statusFilter, setStatusFilter] = useState('semua')
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
-  const [selected, setSelected] = useState(null)
-  const [orders, setOrders] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -30,17 +28,6 @@ export default function Pelanggan() {
     return loadCustomers()
   }, [page, q, statusFilter])
 
-  useEffect(() => {
-    if (!selected) return
-    let active = true
-    setOrders(null)
-    setError('')
-    api.get(`/pengelolaan/pelanggan/${selected.id_pelanggan}/pesanan`)
-      .then((res) => { if (active) setOrders(res.data) })
-      .catch((err) => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [selected])
-
   const toggleBlock = async (cust) => {
     const confirmText = cust.is_blocked
       ? `Buka blokir untuk pelanggan ${cust.nama}?`
@@ -54,9 +41,6 @@ export default function Pelanggan() {
       setMsg(res.message)
       setTimeout(() => setMsg(''), 3500)
       loadCustomers()
-      if (selected?.id_pelanggan === cust.id_pelanggan) {
-        setSelected((prev) => ({ ...prev, is_blocked: res.is_blocked }))
-      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -73,9 +57,6 @@ export default function Pelanggan() {
       const res = await api.del(`/pengelolaan/pelanggan/${cust.id_pelanggan}`)
       setMsg(res.message)
       setTimeout(() => setMsg(''), 3500)
-      if (selected?.id_pelanggan === cust.id_pelanggan) {
-        setSelected(null)
-      }
       loadCustomers()
     } catch (err) {
       setError(err.message)
@@ -104,14 +85,14 @@ export default function Pelanggan() {
             className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:outline-none focus:border-slate-800"
             placeholder="Cari nama atau nomor HP..."
             value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(1); setSelected(null) }}
+            onChange={(e) => { setQ(e.target.value); setPage(1) }}
           />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">Filter Status:</span>
           <select
             value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); setSelected(null) }}
+            onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
             className="rounded-xl border border-slate-200 bg-white p-3 text-sm focus:outline-none focus:border-slate-800"
           >
             <option value="semua">Semua Pelanggan</option>
@@ -178,12 +159,12 @@ export default function Pelanggan() {
                     </td>
                     <td className="p-3 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2">
-                        <button
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer"
-                          onClick={() => setSelected(c)}
+                        <Link
+                          to={`/panel/pelanggan/${c.id_pelanggan}`}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
                         >
                           👁️ Riwayat
-                        </button>
+                        </Link>
                         <button
                           disabled={busy}
                           className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
@@ -236,63 +217,6 @@ export default function Pelanggan() {
             </button>
           </div>
         </>
-      )}
-
-      {/* Modal / Detail Riwayat Pesanan Pelanggan */}
-      {selected && (
-        <section className="rounded-2xl bg-white p-6 border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.02)] space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                Riwayat Pesanan — {selected.nama}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {selected.no_hp} · Status Akun: {selected.is_blocked ? '🚫 Terblokir' : '✅ Aktif'}
-              </p>
-            </div>
-            <button
-              onClick={() => setSelected(null)}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700"
-            >
-              Tutup
-            </button>
-          </div>
-
-          {!orders && !error && <p className="text-sm text-slate-500">Memuat riwayat transaksi...</p>}
-          {orders?.length === 0 && (
-            <p className="text-sm text-slate-500 py-4 text-center">Belum ada riwayat pesanan untuk pelanggan ini.</p>
-          )}
-
-          {orders && orders.length > 0 && (
-            <div className="divide-y divide-slate-100">
-              {orders.map((o) => {
-                const isUnpaid = !['lunas', 'ditolak', 'dibatalkan', 'menunggu_persetujuan'].includes(o.status_pesanan)
-                return (
-                  <div key={o.kode_pesanan} className="flex flex-wrap items-center justify-between gap-4 py-3 text-sm">
-                    <div>
-                      <span className="font-mono font-bold text-slate-900">{o.kode_pesanan}</span>
-                      <span className="text-xs text-slate-400 block">{o.tanggal}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                        isUnpaid ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200'
-                      }`}>
-                        {statusLabel(o.status_pesanan)}
-                      </span>
-                      <strong className="text-slate-900 font-bold">{rupiah(o.total)}</strong>
-                      <Link
-                        to={`/panel/pesanan`}
-                        className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0c1929] hover:bg-[#182638] text-white"
-                      >
-                        Buka Pesanan →
-                      </Link>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </section>
       )}
     </div>
   )

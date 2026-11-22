@@ -124,8 +124,8 @@ export default function Penawaran() {
               <tr>
                 <th className="px-6 py-4 text-center">Kode Pesanan</th>
                 <th className="px-6 py-4 text-center">Tanggal</th>
-                <th className="px-6 py-4 text-center">Penawaran</th>
                 <th className="px-6 py-4 text-center">Status Pesanan</th>
+                <th className="px-6 py-4 text-center">Penawaran</th>
                 <th className="px-6 py-4 text-center">Total Tagihan</th>
                 <th className="px-6 py-4 text-center">Aksi</th>
               </tr>
@@ -147,6 +147,11 @@ export default function Penawaran() {
                       {item.tanggal || '-'}
                     </td>
                     <td className="px-6 py-4 text-center">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border bg-amber-50 text-amber-700 border-amber-200 capitalize">
+                        {statusLabel(item.status_pesanan)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-center">
                       {item.status_penawaran ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200 capitalize">
                           {item.status_penawaran}
@@ -154,11 +159,6 @@ export default function Penawaran() {
                       ) : (
                         <span className="text-xs text-slate-400">-</span>
                       )}
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border bg-amber-50 text-amber-700 border-amber-200 capitalize">
-                        {statusLabel(item.status_pesanan)}
-                      </span>
                     </td>
                     <td className="px-6 py-4 text-center font-bold text-slate-900">
                       {rupiah(item.total)}

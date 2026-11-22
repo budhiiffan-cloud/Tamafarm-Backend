@@ -127,10 +127,16 @@ class AdminOrderController extends Controller
 
     public function customerHistory(int $customer): JsonResponse
     {
-        abort_unless(DB::table('pelanggan')->where('id_pelanggan', $customer)->exists(), 404);
+        $cust = DB::table('pelanggan')->where('id_pelanggan', $customer)->first();
+        abort_unless($cust !== null, 404, 'Pelanggan tidak ditemukan.');
 
-        return response()->json(['data' => DB::table('pesanan')->where('id_pelanggan', $customer)->orderByDesc('id_pesanan')
-            ->get(['kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran'])]);
+        $orders = DB::table('pesanan')->where('id_pelanggan', $customer)->orderByDesc('id_pesanan')
+            ->get(['id_pesanan', 'kode_pesanan', 'tanggal', 'total', 'status_pesanan', 'status_penawaran', 'is_po', 'estimasi_kirim']);
+
+        return response()->json([
+            'pelanggan' => $cust,
+            'data' => $orders,
+        ]);
     }
 
     public function show(string $code, OrderAccess $access): JsonResponse

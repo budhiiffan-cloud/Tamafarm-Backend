@@ -8,7 +8,7 @@ export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const ordersPath = user?.role === 'pemilik' ? '/panel/laporan' : '/panel/pesanan'
-  const [periode, setPeriode] = useState('7hari')
+  const [periode, setPeriode] = useState('1bulan')
   const { data, loading, error, reload } = useFetch(`/pengelolaan/dashboard?periode=${periode}`)
   const [hoveredBar, setHoveredBar] = useState(null)
 
@@ -29,11 +29,12 @@ export default function Dashboard() {
   const totalChartSales = (chartData || []).reduce((acc, curr) => acc + (curr.total || 0), 0)
 
   const periodeLabel = {
-    '7hari': '7 Hari Terakhir',
-    '30hari': '30 Hari Terakhir',
+    '1bulan': '1 Bulan Terakhir',
+    '30hari': '1 Bulan Terakhir',
     'bulan_ini': 'Bulan Ini',
+    'tahun_ini': 'Tahun Ini',
     'semua': 'Semua Periode',
-  }[periode] || '7 Hari Terakhir'
+  }[periode] || '1 Bulan Terakhir'
 
   return (
     <div className="space-y-7 pb-8">
@@ -54,9 +55,9 @@ export default function Dashboard() {
               onChange={(e) => setPeriode(e.target.value)}
               className="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer"
             >
-              <option value="7hari">7 Hari Terakhir</option>
-              <option value="30hari">30 Hari Terakhir</option>
+              <option value="1bulan">1 Bulan Terakhir</option>
               <option value="bulan_ini">Bulan Ini</option>
+              <option value="tahun_ini">Tahun Ini</option>
               <option value="semua">Semua Periode</option>
             </select>
           </div>
@@ -141,46 +142,62 @@ export default function Dashboard() {
           </div>
 
           {/* Bar Chart */}
-          <div className="mt-6 flex h-72 sm:h-80 items-end justify-between px-2 sm:px-6 overflow-x-auto">
-            {(chartData || []).map((bar, idx) => (
-              <div
-                key={bar.hari + idx}
-                className="flex flex-1 flex-col items-center justify-end h-full px-1 sm:px-2 min-w-[20px]"
-                onMouseEnter={() => setHoveredBar(idx)}
-                onMouseLeave={() => setHoveredBar(null)}
-              >
-                {/* Bar capsule container */}
-                <div className="relative flex w-full max-w-[48px] h-full items-end justify-center">
-                  {/* Floating tooltip */}
-                  {hoveredBar === idx && (
-                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white shadow-xl z-20 whitespace-nowrap">
-                      {rupiah(bar.total)}
-                    </div>
-                  )}
+          <div className="mt-6 flex h-72 sm:h-80 items-end justify-around px-2 sm:px-6">
+            {(chartData || []).map((bar, idx) => {
+              const isDense = (chartData || []).length > 14
+              return (
+                <div
+                  key={bar.hari + idx}
+                  className={`flex flex-1 flex-col items-center justify-end h-full ${
+                    isDense ? 'px-0.5 sm:px-1 min-w-[18px] sm:min-w-[22px]' : 'px-2 sm:px-4 max-w-[140px]'
+                  }`}
+                  onMouseEnter={() => setHoveredBar(idx)}
+                  onMouseLeave={() => setHoveredBar(null)}
+                >
+                  {/* Bar capsule container */}
+                  <div className={`relative flex w-full ${isDense ? 'max-w-[24px] sm:max-w-[32px]' : 'max-w-[56px]'} h-full items-end justify-center`}>
+                    {/* Floating tooltip */}
+                    {hoveredBar === idx && (
+                      <div className="absolute -top-10 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xl z-20 whitespace-nowrap">
+                        {bar.label || bar.hari}: {rupiah(bar.total)}
+                      </div>
+                    )}
 
-                  {/* Rounded capsule bar */}
-                  {bar.tinggi_persen > 0 ? (
-                    <div
-                      style={{ height: `${bar.tinggi_persen}%` }}
-                      className={`w-full rounded-xl sm:rounded-2xl bg-[#dc4c3e] transition-all duration-300 ${
-                        hoveredBar === idx ? 'brightness-110 shadow-md scale-y-[1.02]' : ''
+                    {/* Rounded capsule bar */}
+                    {bar.tinggi_persen > 0 ? (
+                      <div
+                        style={{ height: `${bar.tinggi_persen}%` }}
+                        className={`w-full ${isDense ? 'rounded-lg' : 'rounded-2xl'} bg-[#dc4c3e] transition-all duration-300 ${
+                          hoveredBar === idx ? 'brightness-110 shadow-lg scale-y-[1.02]' : ''
+                        }`}
+                      />
+                    ) : (
+                      <div
+                        className={`w-full ${isDense ? 'h-1.5' : 'h-2.5'} rounded-full transition-all duration-300 ${
+                          hoveredBar === idx ? 'bg-slate-300' : 'bg-slate-100'
+                        }`}
+                      />
+                    )}
+                  </div>
+
+                  {/* Day / Week label */}
+                  <div className="mt-4 flex flex-col items-center text-center">
+                    <span
+                      className={`text-xs sm:text-sm font-bold ${
+                        bar.total > 0 ? 'text-slate-900' : 'text-slate-600'
                       }`}
-                    />
-                  ) : (
-                    <div
-                      className={`w-full h-2 rounded-full transition-all duration-300 ${
-                        hoveredBar === idx ? 'bg-slate-300' : 'bg-slate-100'
-                      }`}
-                    />
-                  )}
+                    >
+                      {bar.hari}
+                    </span>
+                    {bar.sub_label && (
+                      <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 mt-0.5 whitespace-nowrap">
+                        {bar.sub_label}
+                      </span>
+                    )}
+                  </div>
                 </div>
-
-                {/* Day label */}
-                <span className="mt-4 text-[10px] sm:text-xs font-medium text-slate-400 truncate max-w-[40px] text-center">
-                  {bar.hari}
-                </span>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
 
@@ -247,14 +264,14 @@ export default function Dashboard() {
               🔥 Produk Paling Laris ({periodeLabel})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Daftar lobster dan paket budidaya dengan volume penjualan tertinggi.
+              Daftar lobster dan paket budidaya dengan volume penjualan tertinggi pada periode {periodeLabel}.
             </p>
           </div>
           <Link
-            to="/panel/produk"
+            to={user?.role === 'pemilik' ? '/panel/laporan' : '/panel/produk'}
             className="text-xs font-semibold text-[#dc4c3e] hover:underline"
           >
-            Kelola Stok Produk →
+            {user?.role === 'pemilik' ? 'Lihat Laporan Penjualan →' : 'Kelola Stok Produk →'}
           </Link>
         </div>
 
@@ -271,6 +288,7 @@ export default function Dashboard() {
                   <th className="px-4 py-3">Nama Produk Lobster</th>
                   <th className="px-4 py-3 text-center">Volume Terjual</th>
                   <th className="px-4 py-3 text-right">Total Pendapatan</th>
+                  <th className="px-4 py-3 text-center">Kontribusi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -283,10 +301,23 @@ export default function Dashboard() {
                       {p.nama_produk}
                     </td>
                     <td className="px-4 py-3.5 text-center font-bold text-emerald-700">
-                      {qty(p.total_terjual, p.satuan)}
+                      {qty(p.total_terjual)} {p.satuan || ''}
                     </td>
                     <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-900">
                       {rupiah(p.total_pendapatan)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="w-20 bg-slate-100 rounded-full h-2 overflow-hidden">
+                          <div
+                            className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
+                            style={{ width: `${Math.min(100, Math.max(5, p.persentase || 0))}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-medium text-slate-500 w-10 text-right">
+                          {p.persentase || 0}%
+                        </span>
+                      </div>
                     </td>
                   </tr>
                 ))}
