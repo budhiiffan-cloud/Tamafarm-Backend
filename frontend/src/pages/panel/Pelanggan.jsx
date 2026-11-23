@@ -4,15 +4,16 @@ import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { PageHeader } from './PanelLayout'
+import { useToast } from '../../context/ToastContext'
 
 export default function Pelanggan() {
+  const toast = useToast()
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState('semua')
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
 
   const loadCustomers = () => {
     let active = true
@@ -20,7 +21,12 @@ export default function Pelanggan() {
     setError('')
     api.get(`/pengelolaan/pelanggan?page=${page}&q=${encodeURIComponent(q)}&status=${statusFilter}`)
       .then((res) => { if (active) setData(res.data) })
-      .catch((err) => { if (active) setError(err.message) })
+      .catch((err) => {
+        if (active) {
+          setError(err.message)
+          toast(err.message, 'error')
+        }
+      })
     return () => { active = false }
   }
 
@@ -38,11 +44,10 @@ export default function Pelanggan() {
     setError('')
     try {
       const res = await api.post(`/pengelolaan/pelanggan/${cust.id_pelanggan}/toggle-block`)
-      setMsg(res.message)
-      setTimeout(() => setMsg(''), 3500)
+      toast(res.message, 'ok')
       loadCustomers()
     } catch (err) {
-      setError(err.message)
+      toast(err.message, 'error')
     } finally {
       setBusy(false)
     }
@@ -55,11 +60,10 @@ export default function Pelanggan() {
     setError('')
     try {
       const res = await api.del(`/pengelolaan/pelanggan/${cust.id_pelanggan}`)
-      setMsg(res.message)
-      setTimeout(() => setMsg(''), 3500)
+      toast(res.message, 'ok')
       loadCustomers()
     } catch (err) {
-      setError(err.message)
+      toast(err.message, 'error')
     } finally {
       setBusy(false)
     }
@@ -68,13 +72,6 @@ export default function Pelanggan() {
   return (
     <div className="space-y-6">
       <PageHeader title="Pelanggan" subtitle="Data pelanggan, riwayat transaksi, serta pengelolaan status blokir." />
-
-      {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 flex justify-between items-center">
-          <span>{msg}</span>
-          <button onClick={() => setMsg('')} className="text-emerald-900 font-bold">×</button>
-        </div>
-      )}
 
       {error && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-xl border border-red-200">{error}</p>}
 

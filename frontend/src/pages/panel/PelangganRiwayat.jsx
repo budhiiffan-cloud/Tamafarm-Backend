@@ -5,8 +5,10 @@ import { rupiah } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { PageHeader } from './PanelLayout'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 
 export default function PelangganRiwayat() {
+  const toast = useToast()
   const { id } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -16,7 +18,6 @@ export default function PelangganRiwayat() {
   const [cust, setCust] = useState(null)
   const [orders, setOrders] = useState([])
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
 
   const loadData = () => {
     setLoading(true)
@@ -27,7 +28,10 @@ export default function PelangganRiwayat() {
         setCust(res.pelanggan || null)
         setOrders(res.data || [])
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => {
+        setError(err.message)
+        toast(err.message, 'error')
+      })
       .finally(() => setLoading(false))
   }
 
@@ -46,11 +50,10 @@ export default function PelangganRiwayat() {
     setError('')
     try {
       const res = await api.post(`/pengelolaan/pelanggan/${cust.id_pelanggan}/toggle-block`)
-      setMsg(res.message)
+      toast(res.message, 'ok')
       setCust((prev) => ({ ...prev, is_blocked: res.is_blocked }))
-      setTimeout(() => setMsg(''), 3500)
     } catch (err) {
-      setError(err.message)
+      toast(err.message, 'error')
     } finally {
       setBusy(false)
     }
@@ -64,10 +67,11 @@ export default function PelangganRiwayat() {
     setError('')
     try {
       const res = await api.del(`/pengelolaan/pelanggan/${cust.id_pelanggan}`)
-      alert(res.message || 'Pelanggan berhasil dihapus.')
+      toast(res.message || 'Pelanggan berhasil dihapus.', 'ok')
       navigate('/panel/pelanggan', { replace: true })
     } catch (err) {
-      setError(err.message)
+      toast(err.message, 'error')
+    } finally {
       setBusy(false)
     }
   }
@@ -134,15 +138,6 @@ export default function PelangganRiwayat() {
         title={`Riwayat Pelanggan — ${cust.nama}`}
         subtitle="Rincian informasi profil pelanggan dan riwayat seluruh transaksi pesanan."
       />
-
-      {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 flex justify-between items-center shadow-xs">
-          <span>{msg}</span>
-          <button onClick={() => setMsg('')} className="text-emerald-900 font-bold cursor-pointer">
-            ×
-          </button>
-        </div>
-      )}
 
       {error && (
         <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-xl border border-red-200">

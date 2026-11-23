@@ -5,8 +5,10 @@ import { statusLabel } from '../../lib/orders'
 import { Button, Modal, TextField, TextArea, ErrorNote, Empty, Spinner } from '../../components/ui'
 import { PageHeader } from './PanelLayout'
 import DeliveryLocationLink from '../../components/DeliveryLocationLink'
+import { useToast } from '../../context/ToastContext'
 
 export default function Penawaran() {
+  const toast = useToast()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedCode, setSelectedCode] = useState(null)
@@ -31,7 +33,10 @@ export default function Penawaran() {
         )
         setOrders(offerOrders.length > 0 ? offerOrders : allOrders)
       })
-      .catch((err) => setErrorMsg(err.message))
+      .catch((err) => {
+        setErrorMsg(err.message)
+        toast(err.message, 'error')
+      })
       .finally(() => setLoading(false))
   }
 
@@ -53,7 +58,10 @@ export default function Penawaran() {
           items: d.items.map((i) => ({ id_detail: i.id_detail, harga_satuan: i.harga_satuan })),
         })
       })
-      .catch((err) => setErrorMsg(err.message))
+      .catch((err) => {
+        setErrorMsg(err.message)
+        toast(err.message, 'error')
+      })
   }, [selectedCode])
 
   const submitOffer = async (e) => {
@@ -62,10 +70,13 @@ export default function Penawaran() {
     setErrorMsg('')
     try {
       await api.post(`/pengelolaan/pesanan/${selectedCode}/penawaran`, offer)
+      toast('Rincian penawaran berhasil dikirim ke pembeli!', 'ok')
       setSelectedCode(null)
       fetchOrders()
     } catch (err) {
-      setErrorMsg(Object.values(err.errors || {}).flat().join(' ') || err.message)
+      const msg = Object.values(err.errors || {}).flat().join(' ') || err.message
+      setErrorMsg(msg)
+      toast(msg, 'error')
     } finally {
       setBusy(false)
     }
