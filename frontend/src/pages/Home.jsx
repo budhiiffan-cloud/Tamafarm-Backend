@@ -100,38 +100,13 @@ export default function Home() {
         <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3.5 py-1 text-xs font-semibold text-red-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />
-            <span>Budidaya & Pembibitan Lobster Air Tawar Surabaya</span>
-          </div>
-
-          <h1 className="mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
             Lobster Air Tawar Segar Langsung dari Tambak
           </h1>
 
           <p className="mt-5 text-sm sm:text-base text-slate-300 leading-relaxed font-normal max-w-2xl">
             Melayani pasokan rutin restoran, kebutuhan konsumsi keluarga, serta bibit indukan unggul bergaransi hidup. Kualitas air terkontrol untuk daging lobster manis, padat, dan tanpa bau lumpur.
           </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link
-              to="/produk"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] active:bg-[#b83325] active:scale-95 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-red-950/20 transition-all duration-200 cursor-pointer"
-            >
-              <span>Jelajahi Produk</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </Link>
-
-            <Link
-              to="/konsultasi"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-white/5 hover:bg-white/10 active:scale-95 px-6 py-3.5 text-sm font-semibold text-slate-200 hover:text-white transition-all duration-200 cursor-pointer"
-            >
-              <span>Konsultasi Pemesanan</span>
-            </Link>
-          </div>
 
           {/* Trust Highlights */}
           <div className="mt-12 pt-8 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-3 gap-6 text-xs text-slate-300">
