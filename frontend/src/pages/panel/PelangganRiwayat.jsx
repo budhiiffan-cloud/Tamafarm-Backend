@@ -172,12 +172,12 @@ export default function PelangganRiwayat() {
                   {cust.tipe_pembeli?.replaceAll('_', ' ') || 'Perorangan'}
                 </span>
                 {cust.is_blocked ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
                     <span className="h-1.5 w-1.5 rounded-full bg-rose-600" />
                     <span>Akun Diblokir</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
                     <span>Akun Aktif</span>
                   </span>
@@ -203,10 +203,10 @@ export default function PelangganRiwayat() {
             <button
               disabled={busy}
               onClick={toggleBlock}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs ${
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-xs ${
                 cust.is_blocked
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'bg-amber-500 hover:bg-amber-600 text-white'
+                  ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                  : 'bg-amber-700 hover:bg-amber-800 text-white'
               }`}
             >
               {cust.is_blocked ? 'Buka Blokir' : 'Blokir'}
@@ -214,7 +214,7 @@ export default function PelangganRiwayat() {
             <button
               disabled={busy}
               onClick={deleteCustomer}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
               title="Hapus Pelanggan"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
