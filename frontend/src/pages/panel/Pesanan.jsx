@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { rupiah, qty } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
@@ -7,7 +7,7 @@ import { PageHeader } from './PanelLayout'
 import ShippingCalculator from '../../components/ShippingCalculator'
 import DeliveryLocationLink from '../../components/DeliveryLocationLink'
 import { useToast } from '../../context/ToastContext'
-const OrderQrScanner = lazy(() => import('../../components/OrderQrScanner'))
+
 
 export default function Pesanan() {
   const toast = useToast()
@@ -180,9 +180,9 @@ export default function Pesanan() {
       </div>
 
       {/* Orders Table */}
-      <Suspense fallback={<p className="mb-4 text-sm text-slate-500">Memuat pemindai QR...</p>}>
-        <OrderQrScanner onOrder={setCode} />
-      </Suspense>
+
+
+
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-100 text-left text-sm">
@@ -238,7 +238,7 @@ export default function Pesanan() {
                       <div className="flex items-center justify-center">
                         <button
                           onClick={() => setCode(item.kode_pesanan)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0c1929] hover:bg-[#182638] text-white shadow-2xs active:scale-95 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer"
                         >
                           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M12 20h9"/>

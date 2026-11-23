@@ -150,14 +150,14 @@ export default function Kategori() {
                             <button
                               type="button"
                               onClick={() => setEditing(k)}
-                              className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition-all active:scale-95 cursor-pointer shadow-2xs"
+                              className="rounded-lg bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer shadow-xs"
                             >
                               Ubah
                             </button>
                             <button
                               type="button"
                               onClick={() => setDeleting(k)}
-                              className="rounded-md border border-rose-200 bg-rose-50/60 px-3 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100 hover:border-rose-300 hover:text-rose-700 transition-all active:scale-95 cursor-pointer shadow-2xs"
+                              className="rounded-lg bg-rose-600 hover:bg-rose-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer shadow-xs"
                             >
                               Hapus
                             </button>

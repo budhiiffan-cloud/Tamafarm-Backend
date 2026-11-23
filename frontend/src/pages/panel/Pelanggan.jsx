@@ -132,57 +132,57 @@ export default function Pelanggan() {
               <tbody className="divide-y divide-slate-100">
                 {data.data.map((c) => (
                   <tr key={c.id_pelanggan} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="p-3 font-semibold text-slate-900">
-                      {c.nama}
-                      <span className="block text-xs font-normal text-slate-500 capitalize">
+                    <td className="p-3.5 font-semibold text-slate-900">
+                      <span className="text-base font-bold text-slate-900 block leading-tight">{c.nama}</span>
+                      <span className="block text-xs font-normal text-slate-500 capitalize mt-0.5">
                         {c.tipe_pembeli.replaceAll('_', ' ')}
                       </span>
                     </td>
-                    <td className="p-3 text-slate-700">
-                      {c.no_hp}
-                      <span className="block text-xs text-slate-400">
+                    <td className="p-3.5 text-slate-700">
+                      <span className="text-sm font-semibold text-slate-800 block">{c.no_hp}</span>
+                      <span className="block text-xs text-slate-500 mt-0.5">
                         {c.alamat || '-'} · {c.negara || 'Indonesia'}
                       </span>
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="p-3.5 text-center">
                       {c.is_blocked ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                          <span className="h-1.5 w-1.5 rounded-full bg-rose-600" />
                           <span>Diblokir</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
                           <span>Aktif</span>
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-center font-bold text-slate-800">
+                    <td className="p-3.5 text-center text-base font-bold text-slate-900">
                       {c.jumlah_pesanan}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="p-3.5 text-center">
                       {c.pesanan_belum_lunas > 0 ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
                           {c.pesanan_belum_lunas} Belum Lunas
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-400">Nihil</span>
+                        <span className="text-sm text-slate-500 font-medium">Nihil</span>
                       )}
                     </td>
-                    <td className="p-3 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1.5">
+                    <td className="p-3.5 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-2">
                         <Link
                           to={`/panel/pelanggan/${c.id_pelanggan}`}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 transition-colors cursor-pointer inline-flex items-center shadow-2xs"
+                          className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer inline-flex items-center"
                         >
                           Riwayat
                         </Link>
                         <button
                           disabled={busy}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
+                          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-xs ${
                             c.is_blocked
-                              ? 'bg-slate-900 hover:bg-slate-800 text-white border-slate-900'
-                              : 'bg-white hover:bg-amber-50 text-amber-700 border-amber-300'
+                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                              : 'bg-amber-500 hover:bg-amber-600 text-white'
                           }`}
                           onClick={() => toggleBlock(c)}
                         >
@@ -190,11 +190,11 @@ export default function Pelanggan() {
                         </button>
                         <button
                           disabled={busy}
-                          className="p-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-rose-50 hover:border-rose-300 text-slate-400 hover:text-rose-600 border border-slate-200 transition-colors cursor-pointer"
+                          className="p-1.5 px-2.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center"
                           onClick={() => deleteCustomer(c)}
                           title="Hapus Pelanggan"
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6" />
                           </svg>
                         </button>

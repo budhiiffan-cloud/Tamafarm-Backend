@@ -178,7 +178,7 @@ export default function Penawaran() {
                       <div className="flex items-center justify-center">
                         <button
                           onClick={() => setSelectedCode(item.kode_pesanan)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0c1929] hover:bg-[#182638] text-white shadow-2xs active:scale-95 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer"
                         >
                           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M12 20h9"/>
