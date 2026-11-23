@@ -130,16 +130,74 @@ export function Modal({ open, onClose, title, children, wide }) {
   )
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Hapus', busy, onConfirm, onCancel }) {
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel = 'Konfirmasi',
+  variant = 'danger',
+  busy = false,
+  onConfirm,
+  onCancel,
+}) {
+  if (!open) return null
+
   return (
-    <Modal open={open} onClose={onCancel} title={title}>
-      <p className="text-sm text-tank/80">{message}</p>
-      <div className="mt-6 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onCancel}>Batal</Button>
-        <Button variant="danger" onClick={onConfirm} disabled={busy}>
-          {busy ? 'Memproses...' : confirmLabel}
-        </Button>
+    <div
+      className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel()
+      }}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4 animate-in zoom-in-95 duration-200">
+        <div className="flex items-start gap-4">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold ${
+              variant === 'danger'
+                ? 'bg-rose-100 text-rose-700'
+                : variant === 'warning'
+                ? 'bg-amber-100 text-amber-700'
+                : 'bg-emerald-100 text-emerald-700'
+            }`}
+          >
+            {variant === 'danger' ? '⚠️' : variant === 'warning' ? '🔒' : '✓'}
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <h3 className="text-base font-bold text-slate-900">{title}</h3>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
+              {message}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className={`rounded-xl px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
+              variant === 'danger'
+                ? 'bg-rose-600 hover:bg-rose-700'
+                : variant === 'warning'
+                ? 'bg-[#dc4c3e] hover:bg-[#c93f31]'
+                : 'bg-slate-900 hover:bg-slate-800'
+            }`}
+          >
+            {busy ? 'Memproses...' : confirmLabel}
+          </button>
+        </div>
       </div>
-    </Modal>
+    </div>
   )
 }

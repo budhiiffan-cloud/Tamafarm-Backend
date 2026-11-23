@@ -5,6 +5,7 @@ import { rupiah } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { PageHeader } from './PanelLayout'
 import { useToast } from '../../context/ToastContext'
+import { ConfirmDialog } from '../../components/ui'
 
 export default function Pelanggan() {
   const toast = useToast()
@@ -14,6 +15,7 @@ export default function Pelanggan() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmModal, setConfirmModal] = useState(null)
 
   const loadCustomers = () => {
     let active = true
@@ -34,39 +36,50 @@ export default function Pelanggan() {
     return loadCustomers()
   }, [page, q, statusFilter])
 
-  const toggleBlock = async (cust) => {
-    const confirmText = cust.is_blocked
-      ? `Buka blokir untuk pelanggan ${cust.nama}?`
-      : `Blokir pelanggan ${cust.nama}? Pelanggan yang diblokir tidak dapat melakukan pesanan.`
-    if (!window.confirm(confirmText)) return
-
-    setBusy(true)
-    setError('')
-    try {
-      const res = await api.post(`/pengelolaan/pelanggan/${cust.id_pelanggan}/toggle-block`)
-      toast(res.message, 'ok')
-      loadCustomers()
-    } catch (err) {
-      toast(err.message, 'error')
-    } finally {
-      setBusy(false)
-    }
+  const toggleBlock = (cust) => {
+    setConfirmModal({
+      title: cust.is_blocked ? 'Buka Blokir Pelanggan' : 'Blokir Pelanggan',
+      message: cust.is_blocked
+        ? `Buka blokir untuk pelanggan ${cust.nama}? Pelanggan dapat kembali membuat pesanan.`
+        : `Blokir pelanggan ${cust.nama}? Pelanggan yang diblokir tidak dapat melakukan checkout pesanan.`,
+      confirmLabel: cust.is_blocked ? 'Buka Blokir' : 'Blokir Pelanggan',
+      variant: cust.is_blocked ? 'primary' : 'warning',
+      action: async () => {
+        setBusy(true)
+        try {
+          const res = await api.post(`/pengelolaan/pelanggan/${cust.id_pelanggan}/toggle-block`)
+          toast(res.message, 'ok')
+          setConfirmModal(null)
+          loadCustomers()
+        } catch (err) {
+          toast(err.message, 'error')
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   }
 
-  const deleteCustomer = async (cust) => {
-    if (!window.confirm(`Yakin ingin menghapus data pelanggan ${cust.nama}? Tindakan ini permanen.`)) return
-
-    setBusy(true)
-    setError('')
-    try {
-      const res = await api.del(`/pengelolaan/pelanggan/${cust.id_pelanggan}`)
-      toast(res.message, 'ok')
-      loadCustomers()
-    } catch (err) {
-      toast(err.message, 'error')
-    } finally {
-      setBusy(false)
-    }
+  const deleteCustomer = (cust) => {
+    setConfirmModal({
+      title: 'Hapus Data Pelanggan',
+      message: `Yakin ingin menghapus data pelanggan ${cust.nama}? Tindakan ini permanen.`,
+      confirmLabel: 'Hapus Permanen',
+      variant: 'danger',
+      action: async () => {
+        setBusy(true)
+        try {
+          const res = await api.del(`/pengelolaan/pelanggan/${cust.id_pelanggan}`)
+          toast(res.message, 'ok')
+          setConfirmModal(null)
+          loadCustomers()
+        } catch (err) {
+          toast(err.message, 'error')
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   }
 
   return (
@@ -215,6 +228,18 @@ export default function Pelanggan() {
           </div>
         </>
       )}
+
+      {/* Modal Konfirmasi Pengganti Window.Confirm Browser */}
+      <ConfirmDialog
+        open={Boolean(confirmModal)}
+        title={confirmModal?.title || ''}
+        message={confirmModal?.message || ''}
+        confirmLabel={confirmModal?.confirmLabel || 'Konfirmasi'}
+        variant={confirmModal?.variant || 'danger'}
+        busy={busy}
+        onConfirm={() => confirmModal?.action()}
+        onCancel={() => setConfirmModal(null)}
+      />
     </div>
   )
 }
