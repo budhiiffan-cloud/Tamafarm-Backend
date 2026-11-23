@@ -136,64 +136,198 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Bar Chart */}
-          <div className="mt-6 flex h-72 sm:h-80 items-end justify-around px-2 sm:px-6">
-            {(chartData || []).map((bar, idx) => {
-              const isDense = (chartData || []).length > 14
-              return (
-                <div
-                  key={bar.hari + idx}
-                  className={`flex flex-1 flex-col items-center justify-end h-full ${
-                    isDense ? 'px-0.5 sm:px-1 min-w-[18px] sm:min-w-[22px]' : 'px-2 sm:px-4 max-w-[140px]'
-                  }`}
-                  onMouseEnter={() => setHoveredBar(idx)}
-                  onMouseLeave={() => setHoveredBar(null)}
-                >
-                  {/* Bar capsule container */}
-                  <div className={`relative flex w-full ${isDense ? 'max-w-[24px] sm:max-w-[32px]' : 'max-w-[56px]'} h-full items-end justify-center`}>
-                    {/* Floating tooltip */}
-                    {hoveredBar === idx && (
-                      <div className="absolute -top-10 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xl z-20 whitespace-nowrap">
-                        {bar.label || bar.hari}: {rupiah(bar.total)}
-                      </div>
-                    )}
+          {/* Line Chart */}
+          {(!chartData || chartData.length === 0) ? (
+            <div className="flex h-72 sm:h-80 items-center justify-center">
+              <p className="text-sm text-slate-400">Tidak ada data untuk ditampilkan</p>
+            </div>
+          ) : (() => {
+            const svgWidth = 700
+            const svgHeight = 220
+            const paddingX = chartData.length === 1 ? svgWidth / 2 : 45
+            const paddingTop = 25
+            const paddingBottom = 30
+            const chartW = svgWidth - paddingX * 2
+            const chartH = svgHeight - paddingTop - paddingBottom
 
-                    {/* Rounded capsule bar */}
-                    {bar.tinggi_persen > 0 ? (
-                      <div
-                        style={{ height: `${bar.tinggi_persen}%` }}
-                        className={`w-full ${isDense ? 'rounded-lg' : 'rounded-2xl'} bg-[#dc4c3e] transition-all duration-300 ${
-                          hoveredBar === idx ? 'brightness-110 shadow-lg scale-y-[1.02]' : ''
-                        }`}
-                      />
-                    ) : (
-                      <div
-                        className={`w-full ${isDense ? 'h-1.5' : 'h-2.5'} rounded-full transition-all duration-300 ${
-                          hoveredBar === idx ? 'bg-slate-300' : 'bg-slate-100'
-                        }`}
-                      />
-                    )}
-                  </div>
+            const points = chartData.map((bar, idx) => {
+              const x = chartData.length === 1
+                ? svgWidth / 2
+                : paddingX + (idx / (chartData.length - 1)) * chartW
+              const y = paddingTop + (1 - Math.max(0, Math.min(100, bar.tinggi_persen || 0)) / 100) * chartH
+              return { x, y, bar, idx }
+            })
 
-                  {/* Day / Week label */}
-                  <div className="mt-4 flex flex-col items-center text-center">
-                    <span
-                      className={`text-xs sm:text-sm font-bold ${
-                        bar.total > 0 ? 'text-slate-900' : 'text-slate-600'
-                      }`}
+            const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+            const areaD = points.length > 0
+              ? `${pathD} L ${points[points.length - 1].x.toFixed(1)} ${svgHeight - paddingBottom} L ${points[0].x.toFixed(1)} ${svgHeight - paddingBottom} Z`
+              : ''
+
+            return (
+              <div className="mt-4 flex flex-col justify-end">
+                {/* SVG Line Chart Container */}
+                <div className="relative w-full h-56 sm:h-64">
+                  {/* Floating Tooltip */}
+                  {hoveredBar !== null && points[hoveredBar] && (
+                    <div
+                      className="absolute -translate-x-1/2 -translate-y-full pointer-events-none rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-2xl z-20 whitespace-nowrap transition-all duration-150 border border-slate-700/50"
+                      style={{
+                        left: `${(points[hoveredBar].x / svgWidth) * 100}%`,
+                        top: `${(points[hoveredBar].y / svgHeight) * 100}%`,
+                        marginTop: '-12px',
+                      }}
                     >
-                      {bar.hari}
-                    </span>
-                    {bar.sub_label && (
-                      <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 mt-0.5 whitespace-nowrap">
-                        {bar.sub_label}
-                      </span>
+                      <div className="font-bold text-slate-100">{points[hoveredBar].bar.label || points[hoveredBar].bar.hari}</div>
+                      <div className="text-red-400 font-extrabold mt-0.5">{rupiah(points[hoveredBar].bar.total)}</div>
+                    </div>
+                  )}
+
+                  <svg
+                    viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                    className="w-full h-full overflow-visible"
+                    preserveAspectRatio="none"
+                  >
+                    <defs>
+                      <linearGradient id="salesLineGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#dc4c3e" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#dc4c3e" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Horizontal Grid lines */}
+                    {[0, 0.33, 0.66, 1].map((pct, i) => {
+                      const y = paddingTop + pct * chartH
+                      return (
+                        <line
+                          key={i}
+                          x1={paddingX}
+                          y1={y}
+                          x2={svgWidth - paddingX}
+                          y2={y}
+                          stroke="#f1f5f9"
+                          strokeDasharray="4 4"
+                          strokeWidth="1.2"
+                        />
+                      )
+                    })}
+
+                    {/* Shaded Area Under Line */}
+                    {areaD && (
+                      <path
+                        d={areaD}
+                        fill="url(#salesLineGrad)"
+                        className="transition-all duration-300"
+                      />
                     )}
-                  </div>
+
+                    {/* The Line */}
+                    {pathD && (
+                      <path
+                        d={pathD}
+                        fill="none"
+                        stroke="#dc4c3e"
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="transition-all duration-300 drop-shadow-sm"
+                      />
+                    )}
+
+                    {/* Guideline on Hover */}
+                    {hoveredBar !== null && points[hoveredBar] && (
+                      <line
+                        x1={points[hoveredBar].x}
+                        y1={paddingTop}
+                        x2={points[hoveredBar].x}
+                        y2={svgHeight - paddingBottom}
+                        stroke="#dc4c3e"
+                        strokeDasharray="3 3"
+                        strokeWidth="1.5"
+                        opacity="0.5"
+                      />
+                    )}
+
+                    {/* Data Points */}
+                    {points.map((p) => {
+                      const isHovered = hoveredBar === p.idx
+                      return (
+                        <g key={p.idx} className="cursor-pointer">
+                          {/* Invisible hover hitbox */}
+                          <rect
+                            x={p.x - 25}
+                            y={0}
+                            width={50}
+                            height={svgHeight}
+                            fill="transparent"
+                            onMouseEnter={() => setHoveredBar(p.idx)}
+                            onMouseLeave={() => setHoveredBar(null)}
+                          />
+                          {/* Outer pulse when hovered */}
+                          {isHovered && (
+                            <circle
+                              cx={p.x}
+                              cy={p.y}
+                              r={12}
+                              fill="#dc4c3e"
+                              opacity="0.2"
+                              className="animate-ping"
+                            />
+                          )}
+                          {/* Point circle */}
+                          <circle
+                            cx={p.x}
+                            cy={p.y}
+                            r={isHovered ? 7 : 5}
+                            fill="#ffffff"
+                            stroke="#dc4c3e"
+                            strokeWidth={isHovered ? 3.5 : 2.5}
+                            className="transition-all duration-150"
+                            onMouseEnter={() => setHoveredBar(p.idx)}
+                            onMouseLeave={() => setHoveredBar(null)}
+                          />
+                        </g>
+                      )
+                    })}
+                  </svg>
                 </div>
-              )
-            })}
-          </div>
+
+                {/* X-Axis Labels */}
+                <div className="relative w-full h-14 mt-2">
+                  {points.map((p) => {
+                    const isHovered = hoveredBar === p.idx
+                    return (
+                      <div
+                        key={p.idx}
+                        className="absolute -translate-x-1/2 flex flex-col items-center text-center cursor-pointer transition-colors duration-150"
+                        style={{ left: `${(p.x / svgWidth) * 100}%` }}
+                        onMouseEnter={() => setHoveredBar(p.idx)}
+                        onMouseLeave={() => setHoveredBar(null)}
+                      >
+                        <span
+                          className={`text-xs sm:text-sm font-bold whitespace-nowrap ${
+                            isHovered
+                              ? 'text-[#dc4c3e]'
+                              : p.bar.total > 0
+                              ? 'text-slate-900'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {p.bar.hari}
+                        </span>
+                        {p.bar.sub_label && (
+                          <span className={`text-[10px] sm:text-[11px] font-medium mt-0.5 whitespace-nowrap ${
+                            isHovered ? 'text-slate-600' : 'text-slate-400'
+                          }`}>
+                            {p.bar.sub_label}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
         </div>
 
         {/* Right Column: Pesanan Terbaru */}
