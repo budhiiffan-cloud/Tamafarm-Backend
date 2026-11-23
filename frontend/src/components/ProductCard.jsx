@@ -15,13 +15,13 @@ export function ProductImage({ produk, className = '' }) {
       className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${className}`}
     />
   ) : (
-    <div className={`flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-4 ${className}`}>
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-300 mb-1">
+    <div className={`flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-1 text-center h-full w-full ${className}`}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-300">
         <path d="m21 16-4-4a2 2 0 0 0-2.8 0L4 22" />
         <circle cx="9" cy="9" r="2" />
         <rect width="18" height="18" x="3" y="3" rx="2" />
       </svg>
-      <span className="text-xs font-medium">Foto Produk</span>
+      <span className="text-[10px] font-medium leading-none mt-0.5">Foto Produk</span>
     </div>
   )
 }

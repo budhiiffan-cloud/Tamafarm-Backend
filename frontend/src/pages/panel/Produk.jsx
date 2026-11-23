@@ -268,7 +268,9 @@ export default function Produk() {
                       <tr key={p.id_produk} className="hover:bg-slate-50/70 transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <ProductImage produk={p} className="h-12 w-16 shrink-0 rounded-lg text-[10px] border border-slate-100 object-cover" />
+                            <div className="h-12 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs flex items-center justify-center">
+                              <ProductImage produk={p} className="h-full w-full object-cover" />
+                            </div>
                             <div>
                               <p className="font-bold text-slate-900">{p.nama_produk}</p>
                               {p.ukuran && <p className="text-xs text-slate-500 mt-0.5">{p.ukuran}</p>}
