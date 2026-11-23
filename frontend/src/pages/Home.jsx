@@ -93,86 +93,180 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12 space-y-16">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a1726] via-[#102339] to-[#0c1929] px-6 py-14 sm:px-12 sm:py-20 text-white shadow-xl shadow-slate-900/10">
-        {/* Subtle background glow effect */}
-        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-red-600/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
+      {/* Hero Section: Split Layout Otentik & Segar */}
+      <section className="rounded-3xl border border-slate-800 bg-[#0e1726] p-6 sm:p-10 text-white shadow-xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Kolom Kiri: Informasi Inti Tambak */}
+          <div className="lg:col-span-7 space-y-4">
+            <span className="text-xs font-bold tracking-wider uppercase text-[#dc4c3e]">
+              Tambak Budidaya Surabaya • Cherax Quadricarinatus
+            </span>
 
-        <div className="relative z-10 max-w-3xl">
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            Lobster Air Tawar Segar Langsung dari Tambak
-          </h1>
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
+              Lobster Air Tawar Segar Langsung dari Kolam Tambak
+            </h1>
 
-          <p className="mt-5 text-sm sm:text-base text-slate-300 leading-relaxed font-normal max-w-2xl">
-            Melayani pasokan rutin restoran, kebutuhan konsumsi keluarga, serta bibit indukan unggul bergaransi hidup. Kualitas air terkontrol untuk daging lobster manis, padat, dan tanpa bau lumpur.
-          </p>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
+              Diternak di kolam air tawar Perak Utara, Surabaya. Setiap pesanan disortir berdasarkan gramatur timbangan dan dikarantina air bersih sebelum dikemas hidup dalam box berinsulasi. Daging lobster lebih manis, kenyal, dan bersih tanpa bau lumpur.
+            </p>
 
-          {/* Trust Highlights */}
-          <div className="mt-12 pt-8 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-3 gap-6 text-xs text-slate-300">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-emerald-400">
-                ✓
+            {/* 3 Spesifikasi Tambak Nyata */}
+            <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-slate-800 text-xs">
+              <div className="rounded-xl border border-slate-800 bg-white/5 p-3">
+                <span className="font-bold text-white block">Timbangan Terbuka</span>
+                <span className="text-slate-400 mt-0.5 block">Gramatur akurat mulai 30g hingga 200g+</span>
               </div>
-              <span>Garansi Hidup Sampai Tujuan</span>
+              <div className="rounded-xl border border-slate-800 bg-white/5 p-3">
+                <span className="font-bold text-white block">Karantina Bersih</span>
+                <span className="text-slate-400 mt-0.5 block">Air mengalir bebas endapan lumpur</span>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-white/5 p-3">
+                <span className="font-bold text-white block">Garansi Hidup</span>
+                <span className="text-slate-400 mt-0.5 block">Packing semi-basah tahan kirim luar kota</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-blue-400">
-                ✓
+          </div>
+
+          {/* Kolom Kanan: Spotlight Produk Nyata */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-slate-700/80 bg-slate-900/90 p-4 shadow-lg backdrop-blur-xs space-y-3">
+              <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-slate-800">
+                <img
+                  src="/storage/produk/lobster mutiara.png"
+                  alt="Lobster Air Tawar Tama Farm"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = '/storage/produk/istockphoto-1028870058-612x612.jpg'
+                  }}
+                  className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                />
+                <span className="absolute top-3 left-3 rounded-md bg-emerald-600/95 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs backdrop-blur-xs">
+                  ✓ Kondisi Hidup & Segar
+                </span>
               </div>
-              <span>Air Bersih Bebas Bau Lumpur</span>
-            </div>
-            <div className="flex items-center gap-2.5 col-span-2 sm:col-span-1">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-amber-400">
-                ✓
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>Asal: Perak Utara, Surabaya</span>
+                  <span className="font-semibold text-slate-300">Siap Kirim Hari Ini</span>
+                </div>
+                <p className="font-bold text-white text-sm">
+                  Lobster Air Tawar Pilihan Konsumsi & Indukan
+                </p>
+                <p className="text-xs text-slate-400 leading-normal">
+                  Tersedia ukuran konsumsi restoran, bibit unggul, serta paket lengkap untuk kemitraan budidaya pemula.
+                </p>
               </div>
-              <span>Kirim Cepat & Luar Kota</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3 Layanan Utama */}
-      <section className="grid gap-6 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs hover:border-slate-300 hover:shadow-md transition-all">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-[#dc4c3e] mb-4">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <path d="m4.93 4.93 4.24 4.24" />
-              <path d="m14.83 9.17 4.24-4.24" />
-              <path d="m14.83 14.83 4.24 4.24" />
-              <path d="m9.17 14.83-4.24 4.24" />
-            </svg>
-          </div>
-          <h3 className="font-bold text-lg text-slate-900">Lobster Konsumsi Segar</h3>
-          <p className="mt-2 text-sm text-slate-600 leading-relaxed font-normal">
-            Pilihan ukuran 10–12 ekor/kg dan 7–8 ekor/kg untuk kebutuhan kuliner rumah tangga, katering, hingga pasokan restoran reguler.
+      {/* Panduan Ukuran & Rekomendasi Penggunaan */}
+      <section className="space-y-6">
+        <div className="border-b border-slate-200/80 pb-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#dc4c3e]">
+            Panduan Pembelian
+          </span>
+          <h2 className="mt-1 text-2xl font-extrabold text-slate-900 tracking-tight">
+            Pilihan Ukuran & Karakteristik Lobster
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 font-normal">
+            Pilih ukuran yang paling sesuai dengan kebutuhan olahan dapur, sajian restoran, atau rencana budidaya Anda.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs hover:border-slate-300 hover:shadow-md transition-all">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 mb-4">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2v20" />
-              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition-all">
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+              Small (30–50g)
+            </span>
+            <p className="text-xs text-slate-400 mt-2">Isi: ±20–25 ekor / kg</p>
+            <h3 className="mt-1 font-bold text-slate-900 text-sm">Goreng Krispi & Menu Hemat</h3>
+            <p className="mt-2 text-xs text-slate-600 leading-relaxed font-normal">
+              Ukuran ideal untuk olahan goreng tepung renyah, saus tiram, atau paket hemat sajian katering. Cangkang renyah dan bumbu meresap sempurna.
+            </p>
           </div>
-          <h3 className="font-bold text-lg text-slate-900">Paket Kemitraan & Bibit</h3>
-          <p className="mt-2 text-sm text-slate-600 leading-relaxed font-normal">
-            Tersedia indukan bertelur pilihan, pakan bernutrisi, dan panduan lengkap bagi Anda yang ingin memulai budidaya lobster air tawar.
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition-all">
+            <span className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-bold text-[#dc4c3e]">
+              Medium (50–80g)
+            </span>
+            <p className="text-xs text-slate-400 mt-2">Isi: ±12–16 ekor / kg</p>
+            <h3 className="mt-1 font-bold text-slate-900 text-sm">Porsi Favorit Restoran</h3>
+            <p className="mt-2 text-xs text-slate-600 leading-relaxed font-normal">
+              Standar paling banyak dipesan resto seafood dan cafe. Daging padat manis, sangat pas untuk dibakar madu, lada hitam, atau saus padang.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition-all">
+            <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">
+              Large & Jumbo (80–150g+)
+            </span>
+            <p className="text-xs text-slate-400 mt-2">Isi: ±6–11 ekor / kg</p>
+            <h3 className="mt-1 font-bold text-slate-900 text-sm">Daging Tebal & Pesta Spesial</h3>
+            <p className="mt-2 text-xs text-slate-600 leading-relaxed font-normal">
+              Daging capit dan ekor sangat tebal, juicy, dan mewah. Pilihan utama untuk hidangan makan malam spesial, pesta keluarga, dan jamuan tamu.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition-all">
+            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
+              Bibit & Paket Kemitraan
+            </span>
+            <p className="text-xs text-slate-400 mt-2">Bibit 2–3 inch & Indukan Siap Pijah</p>
+            <h3 className="mt-1 font-bold text-slate-900 text-sm">Pemula & Peternak Budidaya</h3>
+            <p className="mt-2 text-xs text-slate-600 leading-relaxed font-normal">
+              Indukan unggul bergaransi hidup lengkap dengan pakan starter dan bimbingan cara budidaya di lahan terbatas maupun kolam terpal.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Alur Penanganan & Garansi Hidup */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs">
+        <div className="max-w-2xl">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#dc4c3e]">
+            Standar Penanganan
+          </span>
+          <h2 className="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            Bagaimana Kami Menjaga Kualitas Lobster Sampai ke Dapur Anda
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500 font-normal">
+            Tiga tahapan wajib sebelum setiap paket lobster diberangkatkan dari tambak kami.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs hover:border-slate-300 hover:shadow-md transition-all">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 mb-4">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
+        <div className="mt-6 grid gap-6 sm:grid-cols-3">
+          <div className="space-y-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">
+              01
+            </span>
+            <h3 className="font-bold text-slate-900 text-sm">Penyortiran Gramatur</h3>
+            <p className="text-xs text-slate-600 leading-relaxed font-normal">
+              Lobster dipilah manual dengan timbangan digital agar ukuran seragam dan bobot pesanan sesuai tanpa perkiraan kasar.
+            </p>
           </div>
-          <h3 className="font-bold text-lg text-slate-900">Konsultasi Sebelum Memesan</h3>
-          <p className="mt-2 text-sm text-slate-600 leading-relaxed font-normal">
-            Diskusikan kebutuhan ukuran, kapasitas pengiriman, jadwal panen, atau estimasi ongkir bersama pengelola tambak kami.
-          </p>
+
+          <div className="space-y-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">
+              02
+            </span>
+            <h3 className="font-bold text-slate-900 text-sm">Karantina Air Mengalir</h3>
+            <p className="text-xs text-slate-600 leading-relaxed font-normal">
+              Dibersihkan di kolam karantina beraerasi kuat selama 24 jam untuk memastikan saluran cerna bersih dan daging bebas aroma lumpur.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">
+              03
+            </span>
+            <h3 className="font-bold text-slate-900 text-sm">Packing Styrofoam Dingin</h3>
+            <p className="text-xs text-slate-600 leading-relaxed font-normal">
+              Dikemas dalam box styrofoam berinsulasi dengan media lembap dan pendingin suhu agar lobster dalam kondisi hibernasi aman sampai tujuan.
+            </p>
+          </div>
         </div>
       </section>
 
