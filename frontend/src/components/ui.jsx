@@ -152,25 +152,11 @@ export function ConfirmDialog({
       aria-modal="true"
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4 animate-in zoom-in-95 duration-200">
-        <div className="flex items-start gap-4">
-          <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold ${
-              variant === 'danger'
-                ? 'bg-rose-100 text-rose-700'
-                : variant === 'warning'
-                ? 'bg-amber-100 text-amber-700'
-                : 'bg-emerald-100 text-emerald-700'
-            }`}
-          >
-            {variant === 'danger' ? '⚠️' : variant === 'warning' ? '🔒' : '✓'}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <h3 className="text-base font-bold text-slate-900">{title}</h3>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-              {message}
-            </p>
-          </div>
+        <div>
+          <h3 className="text-lg font-bold text-slate-900 tracking-tight">{title}</h3>
+          <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
+            {message}
+          </p>
         </div>
 
         <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">

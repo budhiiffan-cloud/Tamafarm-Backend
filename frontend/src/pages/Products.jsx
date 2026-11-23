@@ -82,27 +82,17 @@ export default function Products() {
               <button
                 type="button"
                 onClick={() => setShowOutOfStock((prev) => !prev)}
-                className="flex items-center justify-between w-full rounded-2xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100/90 px-5 py-4 text-left transition-all cursor-pointer group"
+                className="flex items-center justify-between w-full rounded-2xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100/90 px-6 py-4 text-left transition-all cursor-pointer group"
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-200 text-slate-700 text-base font-bold">
-                    📦
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                    Produk Sedang Habis
+                  </h3>
+                  <span className="text-xs text-slate-500 mt-0.5 block">
+                    {showOutOfStock
+                      ? 'Klik untuk menyembunyikan daftar produk habis'
+                      : 'Klik untuk melihat produk yang saat ini menunggu panen/restock'}
                   </span>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">
-                        Produk Sedang Habis
-                      </span>
-                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-600">
-                        {outOfStockProducts.length}
-                      </span>
-                    </div>
-                    <span className="text-xs text-slate-500">
-                      {showOutOfStock
-                        ? 'Klik untuk menyembunyikan daftar produk habis'
-                        : 'Klik untuk melihat produk yang saat ini menunggu panen/restock'}
-                    </span>
-                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-600 group-hover:text-slate-900 transition-colors">

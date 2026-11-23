@@ -150,7 +150,7 @@ export default function Pesanan() {
       )}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Kategori pesanan">
-        {[['aktif', 'Aktif'], ['selesai', 'Selesai'], ['dibatalkan', 'Ditolak / Dibatalkan'], ['semua', 'Semua']].map(([key, label]) => <button key={key} type="button" aria-pressed={category === key} onClick={() => {setCategory(key); setPage(1)}} className={`rounded-xl border px-4 py-2 text-sm font-semibold ${category === key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}`}>{label} ({data?.counts?.[key] ?? '…'})</button>)}
+        {[['aktif', 'Aktif'], ['selesai', 'Selesai'], ['dibatalkan', 'Ditolak / Dibatalkan'], ['semua', 'Semua']].map(([key, label]) => <button key={key} type="button" aria-pressed={category === key} onClick={() => {setCategory(key); setPage(1)}} className={`rounded-xl border px-4 py-2 text-sm font-semibold ${category === key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}`}>{label} ({data?.counts?.[key] ?? '...'})</button>)}
       </div>
       <p className="text-xs text-slate-500">Pesanan selesai jika pembayaran sudah lunas dan barang diterima. Jumlah tab mengikuti pencarian dan filter tanggal.</p>
       <div className="flex flex-wrap gap-3 items-end">
@@ -180,7 +180,7 @@ export default function Pesanan() {
       </div>
 
       {/* Orders Table */}
-      <Suspense fallback={<p className="mb-4 text-sm text-slate-500">Memuat pemindai QRâ€¦</p>}>
+      <Suspense fallback={<p className="mb-4 text-sm text-slate-500">Memuat pemindai QR...</p>}>
         <OrderQrScanner onOrder={setCode} />
       </Suspense>
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
@@ -299,7 +299,7 @@ export default function Pesanan() {
                 onClick={() => !busy && setCode(null)}
                 className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -373,7 +373,7 @@ export default function Pesanan() {
                   {!order.pembayaran?.length && <p>Belum ada pembayaran.</p>}
                   {order.pembayaran?.map((payment) => (
                     <div key={payment.id_pembayaran} className="rounded-xl bg-slate-50 p-4 space-y-2">
-                      <p className="font-semibold">{payment.jenis.toUpperCase()} Â· {rupiah(payment.jumlah)} Â· {payment.status_bayar === 'menunggu' && payment.ada_bukti ? 'Menunggu verifikasi' : statusLabel(payment.status_bayar)}</p>
+                      <p className="font-semibold">{payment.jenis.toUpperCase()} · {rupiah(payment.jumlah)} · {payment.status_bayar === 'menunggu' && payment.ada_bukti ? 'Menunggu verifikasi' : statusLabel(payment.status_bayar)}</p>
                       <p className="text-xs text-slate-500">{payment.simulasi ? 'SIMULASI â€” tidak ada uang yang ditransfer' : payment.metode === 'transfer_manual' ? 'Transfer manual' : payment.metode || 'Midtrans'}</p>
                       {payment.catatan_verifikasi && <p>Catatan: {payment.catatan_verifikasi}</p>}
                       {payment.ada_bukti && <button disabled={busy} onClick={() => openProof(payment)} className="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50">Lihat bukti transfer</button>}

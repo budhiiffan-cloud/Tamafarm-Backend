@@ -390,7 +390,7 @@ export default function Dashboard() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              🔥 Grafik Produk Paling Laris ({periodeLabel})
+              Grafik Produk Terlaris ({periodeLabel})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Visualisasi peringkat lobster dan paket budidaya dengan volume penjualan tertinggi pada periode {periodeLabel}.
@@ -419,12 +419,12 @@ export default function Dashboard() {
 
                 const badge =
                   idx === 0
-                    ? { icon: '🥇', label: '#1', bg: 'bg-amber-100 text-amber-800 border-amber-300' }
+                    ? { label: 'Top 1', bg: 'bg-amber-100 text-amber-800 border-amber-300' }
                     : idx === 1
-                    ? { icon: '🥈', label: '#2', bg: 'bg-slate-200 text-slate-800 border-slate-300' }
+                    ? { label: 'Top 2', bg: 'bg-slate-200 text-slate-800 border-slate-300' }
                     : idx === 2
-                    ? { icon: '🥉', label: '#3', bg: 'bg-orange-100 text-orange-800 border-orange-300' }
-                    : { icon: '', label: `#${idx + 1}`, bg: 'bg-slate-100 text-slate-600 border-slate-200' }
+                    ? { label: 'Top 3', bg: 'bg-orange-100 text-orange-800 border-orange-300' }
+                    : { label: `#${idx + 1}`, bg: 'bg-slate-100 text-slate-600 border-slate-200' }
 
                 return (
                   <div
@@ -435,7 +435,7 @@ export default function Dashboard() {
                       {/* Nama Produk & Peringkat */}
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className={`inline-flex items-center justify-center rounded-lg border px-2 py-0.5 text-xs font-bold ${badge.bg}`}>
-                          {badge.icon ? `${badge.icon} ${badge.label}` : badge.label}
+                          {badge.label}
                         </span>
                         <span className="font-bold text-slate-900 text-sm truncate">
                           {p.nama_produk}
