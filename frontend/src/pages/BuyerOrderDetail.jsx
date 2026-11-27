@@ -40,9 +40,20 @@ export default function BuyerOrderDetail() {
   useEffect(() => {
     if (!authLoading) {
       setOrder(null)
-      load()
+      const params = new URLSearchParams(window.location.search)
+      const fromMidtrans = params.has('order_id') || params.has('transaction_status') || params.has('status_code')
+      if (fromMidtrans) {
+        api.post(`/pesanan/${code}/status-pembayaran`, {}, orderHeaders(token))
+          .catch(() => {})
+          .finally(() => {
+            window.history.replaceState({}, '', `/pesanan/${code}`)
+            load()
+          })
+      } else {
+        load()
+      }
     }
-  }, [load, authLoading, user])
+  }, [load, authLoading, user, code, token])
 
   useEffect(() => {
     if (authLoading) return
@@ -84,7 +95,11 @@ export default function BuyerOrderDetail() {
     setBusy(true)
     setError('')
     try {
-      const response = await api.post(`/pesanan/${code}/pembayaran`, { jenis }, orderHeaders(token))
+      const response = await api.post(
+        `/pesanan/${code}/pembayaran`,
+        { jenis, return_url: `${window.location.origin}/pesanan/${code}` },
+        orderHeaders(token)
+      )
       const url = new URL(response.data.redirect_url)
       window.location.assign(url.href)
     } catch (err) {

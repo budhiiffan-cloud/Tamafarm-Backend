@@ -109,12 +109,24 @@ class PaymentController extends Controller
             $amount = $data['jenis'] === 'dp' ? (int) ceil((float) $order->total * $percent / 100) : (int) round((float) $order->total - (float) $paid);
             $transaction = $order->kode_pesanan.'-'.$data['jenis'].'-'.Str::random(8);
             $customer = json_decode($order->data_pengiriman, true);
+            $finishUrl = null;
+            if ($request->filled('return_url')) {
+                $parsed = parse_url((string) $request->input('return_url'));
+                if (is_array($parsed) && in_array($parsed['scheme'] ?? '', ['http', 'https'], true) && ! empty($parsed['host'])) {
+                    $finishUrl = (string) $request->input('return_url');
+                }
+            }
+            if ($finishUrl === null) {
+                $origin = rtrim((string) ($request->headers->get('origin') ?: 'http://localhost:5173'), '/');
+                $finishUrl = $origin.'/pesanan/'.$order->kode_pesanan;
+            }
             try {
                 $response = Http::withBasicAuth($key, '')->withOptions(['force_ip_resolve' => 'v4'])->acceptJson()->connectTimeout(5)->timeout(15)
                     ->post('https://app.sandbox.midtrans.com/snap/v1/transactions', [
                         'transaction_details' => ['order_id' => $transaction, 'gross_amount' => $amount],
                         'customer_details' => ['first_name' => $customer['nama'] ?? 'Pembeli', 'phone' => $customer['no_hp'] ?? ''],
                         'credit_card' => ['secure' => true],
+                        'callbacks' => ['finish' => $finishUrl],
                     ]);
             } catch (ConnectionException) {
                 abort(502, 'Midtrans belum dapat dihubungi. Coba lagi nanti.');
