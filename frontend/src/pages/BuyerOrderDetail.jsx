@@ -355,34 +355,34 @@ export default function BuyerOrderDetail() {
 
       {/* Payment Midtrans Card */}
       {isOfferAccepted && !dpPaid && !fullyPaid && !order.simulasi_pembayaran && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-xs space-y-5">
-          <div className="text-center max-w-lg mx-auto">
-            <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-8 sm:p-10 shadow-xs space-y-6">
+          <div className="text-center max-w-xl mx-auto">
+            <span className="text-xs sm:text-sm font-bold text-emerald-800 uppercase tracking-wider block">
               {order.boleh_dp ? 'Pilihan Pembayaran Pesanan' : 'Pembayaran Pesanan'}
             </span>
-            <h2 className="text-base font-bold text-slate-900 mt-1">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">
               Penawaran Disetujui. Silakan {order.boleh_dp ? 'Pilih Metode Pembayaran' : 'Lakukan Pembayaran'}
             </h2>
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-sm text-slate-600 mt-1.5">
               {order.boleh_dp
                 ? 'Pesanan ini memenuhi kriteria Pre-Order (PO) / pengiriman bulan depan. Anda dapat memilih membayar Down Payment (DP 50%) terlebih dahulu atau langsung membayar Lunas.'
                 : 'Pesanan reguler wajib dibayar lunas (100%) untuk segera diproses dan dikirim.'}
             </p>
           </div>
-          <div className={`grid grid-cols-1 ${order.boleh_dp ? 'sm:grid-cols-2 max-w-2xl' : 'max-w-md'} mx-auto gap-4`}>
+          <div className={`grid grid-cols-1 ${order.boleh_dp ? 'sm:grid-cols-2 max-w-3xl' : 'max-w-lg'} mx-auto gap-5`}>
             {/* Opsi DP - HANYA MUNCUL JIKA order.boleh_dp == true */}
             {order.boleh_dp && (
-              <div className="rounded-xl border border-emerald-300 bg-white p-5 flex flex-col justify-between text-center shadow-2xs">
+              <div className="rounded-2xl border border-emerald-300 bg-white p-6 sm:p-7 flex flex-col justify-between text-center shadow-2xs">
                 <div>
-                  <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 mb-1.5">Opsi 1: DP 50%</span>
-                  <p className="text-xs text-slate-500">Bayar uang muka terlebih dahulu:</p>
-                  <p className="text-xl font-extrabold text-slate-900 mt-1">{rupiah(Math.round(order.total * 0.5))}</p>
-                  <p className="text-[11px] text-slate-400 mt-1">Sisa pelunasan dibayar saat pesanan siap/dikirim.</p>
+                  <span className="inline-block px-3 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 mb-3">Opsi 1: DP 50%</span>
+                  <p className="text-sm text-slate-600">Bayar uang muka terlebih dahulu:</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">{rupiah(Math.round(order.total * 0.5))}</p>
+                  <p className="text-xs text-slate-500 mt-1.5">Sisa pelunasan dibayar saat pesanan siap/dikirim.</p>
                 </div>
                 <button
                   onClick={() => pay('dp')}
                   disabled={busy}
-                  className="mt-4 w-full rounded-xl bg-amber-600 hover:bg-amber-700 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
+                  className="mt-6 w-full rounded-xl bg-amber-600 hover:bg-amber-700 py-3.5 text-sm font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {busy ? 'Memproses...' : 'Bayar DP (50%)'}
                 </button>
@@ -390,19 +390,19 @@ export default function BuyerOrderDetail() {
             )}
 
             {/* Opsi Lunas */}
-            <div className="rounded-xl border border-emerald-300 bg-white p-5 flex flex-col justify-between text-center shadow-2xs">
+            <div className="rounded-2xl border border-emerald-300 bg-white p-6 sm:p-7 flex flex-col justify-between text-center shadow-2xs">
               <div>
-                <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 mb-1.5">
+                <span className="inline-block px-3 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 mb-3">
                   {order.boleh_dp ? 'Opsi 2: Bayar Lunas' : 'Pembayaran Penuh (100%)'}
                 </span>
-                <p className="text-xs text-slate-500">Bayar penuh seluruh total tagihan:</p>
-                <p className="text-xl font-extrabold text-slate-900 mt-1">{rupiah(order.total)}</p>
-                <p className="text-[11px] text-slate-400 mt-1">Pesanan langsung diproses tanpa tagihan susulan.</p>
+                <p className="text-sm text-slate-600">Bayar penuh seluruh total tagihan:</p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">{rupiah(order.total)}</p>
+                <p className="text-xs text-slate-500 mt-1.5">Pesanan langsung diproses tanpa tagihan susulan.</p>
               </div>
               <button
                 onClick={() => pay('pelunasan')}
                 disabled={busy}
-                className="mt-4 w-full rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
+                className="mt-6 w-full rounded-xl bg-[#dc4c3e] hover:bg-[#c93f31] py-3.5 text-sm font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
               >
                 {busy ? 'Memproses...' : 'Bayar'}
               </button>
