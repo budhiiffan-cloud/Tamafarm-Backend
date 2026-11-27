@@ -115,9 +115,11 @@ export default function BuyerOrderDetail() {
     try {
       await api.post(`/pesanan/${code}/diterima`, {}, orderHeaders(token))
       await load()
+      toast('Pesanan telah dikonfirmasi diterima.', 'ok')
     } catch (err) {
-      setError(err.message)
-      toast(err.message, 'error', 4000)
+      const msg = err.message === 'Too Many Attempts.' ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.' : err.message
+      setError(msg)
+      toast(msg, 'error', 4000)
     } finally {
       setBusy(false)
     }
