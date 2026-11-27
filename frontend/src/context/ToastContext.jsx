@@ -30,24 +30,17 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={i.key}
-              className="pointer-events-auto flex items-center gap-3 rounded-xl bg-slate-900/95 text-white px-4 py-3 shadow-xl shadow-black/20 border border-slate-800/80 backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-top-2"
+              className={`pointer-events-auto flex items-center justify-between gap-3 rounded-lg bg-white text-slate-800 px-4 py-3 shadow-md border border-slate-200 border-l-4 transition-all duration-200 ${
+                isError
+                  ? 'border-l-rose-600'
+                  : isInfo
+                  ? 'border-l-slate-700'
+                  : 'border-l-emerald-600'
+              }`}
             >
-              {/* Status Indicator */}
-              <div
-                className={`shrink-0 flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold ${
-                  isError
-                    ? 'bg-rose-500/20 text-rose-400 ring-1 ring-rose-500/40'
-                    : isInfo
-                    ? 'bg-sky-500/20 text-sky-400 ring-1 ring-sky-500/40'
-                    : 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40'
-                }`}
-              >
-                {isError ? '✕' : isInfo ? 'ℹ' : '✓'}
-              </div>
-
               {/* Message */}
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-[13px] font-medium text-slate-200 leading-snug">
+                <p className="text-xs sm:text-[13px] font-medium text-slate-800 leading-snug">
                   {i.message}
                 </p>
               </div>
@@ -56,7 +49,7 @@ export function ToastProvider({ children }) {
               <button
                 type="button"
                 onClick={() => setItems((l) => l.filter((x) => x.key !== i.key))}
-                className="shrink-0 text-slate-400 hover:text-white transition-colors text-xs p-1 rounded-md cursor-pointer"
+                className="shrink-0 text-slate-400 hover:text-slate-700 transition-colors text-xs p-1 rounded cursor-pointer"
                 aria-label="Tutup notifikasi"
               >
                 ✕

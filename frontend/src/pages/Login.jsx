@@ -141,26 +141,7 @@ export default function Login({ defaultRegister = false }) {
           </div>
         </div>
 
-        {/* Tambak / Lobster Graphic Card */}
-        <div className="relative rounded-2xl overflow-hidden h-64 w-full max-w-lg border border-slate-700/60 shadow-xl my-8 bg-[#14283c]">
-          <img
-            src="/storage/produk/lobster mutiara.png"
-            alt="Lobster Air Tawar Tama Farm"
-            onError={(e) => {
-              e.currentTarget.onerror = null
-              e.currentTarget.src = '/storage/produk/istockphoto-1028870058-612x612.jpg'
-            }}
-            className="h-full w-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0c1929]/95 via-[#0c1929]/40 to-transparent" />
-          <div className="absolute bottom-0 inset-x-0 p-5">
-            <span className="text-xs font-bold tracking-wider text-slate-200 uppercase block">
-              TAMA FARM · PUSAT BUDIDAYA LOBSTER AIR TAWAR
-            </span>
-            <p className="text-xs text-slate-300 mt-0.5">Surabaya, Jawa Timur</p>
-          </div>
-        </div>
-
+        {/* Copyright */}
         <div className="text-xs text-slate-500">
           © {new Date().getFullYear()} TAMA FARM. Hak Cipta Dilindungi.
         </div>
