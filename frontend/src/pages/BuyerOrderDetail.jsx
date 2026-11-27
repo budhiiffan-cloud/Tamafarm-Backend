@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { guestOrders, orderHeaders, statusLabel } from '../lib/orders'
 import { rupiah, qty } from '../lib/format'
-import ShipmentTracking from '../components/ShipmentTracking'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 
@@ -309,7 +308,6 @@ export default function BuyerOrderDetail() {
             </div>
           </div>
 
-          <ShipmentTracking key={`${code}-${order.pengiriman.no_resi}`} code={code} token={token} />
           {order.pengiriman.status_pengiriman === 'dikirim' && (
             <div className="pt-3 border-t border-slate-100 flex justify-end">
               <button
