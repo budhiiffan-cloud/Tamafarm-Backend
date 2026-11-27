@@ -207,7 +207,7 @@ export default function BuyerOrderDetail() {
       {/* Offer Decision Card (Product Backlog #6, #7) */}
       {isWaitingOffer && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-xs space-y-4">
-          <div className="flex items-start justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
               <span className="text-xs font-bold text-amber-800 uppercase tracking-wider block">
                 Penawaran Masuk dari Admin
@@ -219,8 +219,9 @@ export default function BuyerOrderDetail() {
                 Silakan periksa rincian harga satuan dan biaya pengiriman di bawah ini. Anda dapat menyetujui untuk lanjut ke pembayaran.
               </p>
             </div>
-            <span className="rounded-full bg-amber-200 text-amber-900 px-3 py-1 text-xs font-bold">
-              Menunggu Keputusan
+            <span className="self-start shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 px-3.5 py-1 text-xs font-semibold">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+              <span>Menunggu Keputusan</span>
             </span>
           </div>
 
