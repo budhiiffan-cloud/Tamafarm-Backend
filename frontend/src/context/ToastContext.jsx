@@ -30,17 +30,11 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={i.key}
-              className={`pointer-events-auto flex items-center justify-between gap-3 rounded-lg bg-white text-slate-800 px-4 py-3 shadow-md border border-slate-200 border-l-4 transition-all duration-200 ${
-                isError
-                  ? 'border-l-rose-600'
-                  : isInfo
-                  ? 'border-l-slate-700'
-                  : 'border-l-emerald-600'
-              }`}
+              className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl bg-emerald-50 text-emerald-900 px-4 py-3 shadow-sm border border-emerald-200 transition-all duration-200"
             >
               {/* Message */}
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-[13px] font-medium text-slate-800 leading-snug">
+                <p className="text-xs sm:text-[13px] font-medium text-emerald-900 leading-snug">
                   {i.message}
                 </p>
               </div>
@@ -49,7 +43,7 @@ export function ToastProvider({ children }) {
               <button
                 type="button"
                 onClick={() => setItems((l) => l.filter((x) => x.key !== i.key))}
-                className="shrink-0 text-slate-400 hover:text-slate-700 transition-colors text-xs p-1 rounded cursor-pointer"
+                className="shrink-0 text-emerald-700 hover:text-emerald-950 transition-colors text-xs p-1 rounded cursor-pointer"
                 aria-label="Tutup notifikasi"
               >
                 ✕
