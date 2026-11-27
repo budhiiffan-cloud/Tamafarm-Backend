@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { homeFor, useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { api } from '../lib/api'
 
 export default function Login({ defaultRegister = false }) {
   const { user, login, register } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -57,7 +59,7 @@ export default function Login({ defaultRegister = false }) {
       const u = await login(username, password)
       navigate(getDestination(u), { replace: true })
     } catch (err) {
-      setError(err.message || 'Username atau password salah.')
+      toast(err.message || 'Username atau password salah.', 'error')
     } finally {
       setBusy(false)
     }
@@ -66,11 +68,11 @@ export default function Login({ defaultRegister = false }) {
   async function handleRegister(e) {
     e.preventDefault()
     if (password !== confirmPassword) {
-      setError('Konfirmasi password tidak cocok.')
+      toast('Konfirmasi password tidak cocok.', 'error')
       return
     }
     if (password.length < 6) {
-      setError('Password minimal harus 6 karakter.')
+      toast('Password minimal harus 6 karakter.', 'error')
       return
     }
     setBusy(true)
@@ -80,7 +82,7 @@ export default function Login({ defaultRegister = false }) {
       const u = await register(nama, username, password, noHp)
       navigate(getDestination(u), { replace: true })
     } catch (err) {
-      setError(err.message || 'Gagal mendaftarkan akun. Silakan periksa kembali data Anda.')
+      toast(err.message || 'Gagal mendaftarkan akun. Silakan periksa kembali data Anda.', 'error')
     } finally {
       setBusy(false)
     }
@@ -89,11 +91,11 @@ export default function Login({ defaultRegister = false }) {
   async function handleResetPassword(e) {
     e.preventDefault()
     if (newPassword !== confirmNewPassword) {
-      setError('Konfirmasi kata sandi baru tidak cocok.')
+      toast('Konfirmasi kata sandi baru tidak cocok.', 'error')
       return
     }
     if (newPassword.length < 6) {
-      setError('Kata sandi baru minimal harus 6 karakter.')
+      toast('Kata sandi baru minimal harus 6 karakter.', 'error')
       return
     }
 
@@ -106,13 +108,13 @@ export default function Login({ defaultRegister = false }) {
         no_hp: noHp.trim(),
         password_baru: newPassword,
       })
-      setSuccessMsg(res.message || 'Kata sandi berhasil diubah! Silakan masuk dengan kata sandi baru Anda.')
+      toast(res.message || 'Kata sandi berhasil diubah! Silakan masuk dengan kata sandi baru Anda.', 'ok')
       setPassword('')
       setNewPassword('')
       setConfirmNewPassword('')
       setMode('login')
     } catch (err) {
-      setError(err.message || 'Gagal mengatur ulang kata sandi. Periksa username dan data Anda.')
+      toast(err.message || 'Gagal mengatur ulang kata sandi. Periksa username dan data Anda.', 'error')
     } finally {
       setBusy(false)
     }
@@ -140,13 +142,22 @@ export default function Login({ defaultRegister = false }) {
         </div>
 
         {/* Tambak / Lobster Graphic Card */}
-        <div className="rounded-2xl bg-[#14283c] h-64 w-full max-w-lg flex items-center justify-center border border-slate-700/60 shadow-inner my-8">
-          <div className="text-center px-6">
-            <span className="text-4xl block mb-2">🦞</span>
-            <span className="text-xs font-bold tracking-wider text-slate-300 uppercase">
+        <div className="relative rounded-2xl overflow-hidden h-64 w-full max-w-lg border border-slate-700/60 shadow-xl my-8 bg-[#14283c]">
+          <img
+            src="/storage/produk/lobster mutiara.png"
+            alt="Lobster Air Tawar Tama Farm"
+            onError={(e) => {
+              e.currentTarget.onerror = null
+              e.currentTarget.src = '/storage/produk/istockphoto-1028870058-612x612.jpg'
+            }}
+            className="h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0c1929]/95 via-[#0c1929]/40 to-transparent" />
+          <div className="absolute bottom-0 inset-x-0 p-5">
+            <span className="text-xs font-bold tracking-wider text-slate-200 uppercase block">
               TAMA FARM · PUSAT BUDIDAYA LOBSTER AIR TAWAR
             </span>
-            <p className="text-xs text-slate-400 mt-1">Surabaya, Jawa Timur</p>
+            <p className="text-xs text-slate-300 mt-0.5">Surabaya, Jawa Timur</p>
           </div>
         </div>
 
