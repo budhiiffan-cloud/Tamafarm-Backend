@@ -128,17 +128,18 @@ export default function Login({ defaultRegister = false }) {
           <Link to="/" className="text-2xl font-extrabold tracking-wider text-white">
             TAMA FARM
           </Link>
-          <div className="mt-16 max-w-lg">
-            <span className="text-xs font-semibold tracking-wider text-[#dc4c3e] uppercase">
-              Sistem Informasi Manajemen
-            </span>
-            <h2 className="mt-3 text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-white">
-              Budidaya dan Penjualan Lobster Berbasis Web
-            </h2>
-            <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed">
-              Platform terintegrasi untuk pengelolaan data produk lobster, monitoring stok budidaya, pelayanan konsultasi, hingga pemrosesan pesanan dan transaksi online.
-            </p>
-          </div>
+        </div>
+
+        <div className="my-auto max-w-lg py-12">
+          <span className="text-xs font-semibold tracking-wider text-[#dc4c3e] uppercase">
+            Sistem Informasi Manajemen
+          </span>
+          <h2 className="mt-3 text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-white">
+            Budidaya dan Penjualan Lobster Berbasis Web
+          </h2>
+          <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed">
+            Platform terintegrasi untuk pengelolaan data produk lobster, monitoring stok budidaya, pelayanan konsultasi, hingga pemrosesan pesanan dan transaksi online.
+          </p>
         </div>
 
         {/* Copyright */}
