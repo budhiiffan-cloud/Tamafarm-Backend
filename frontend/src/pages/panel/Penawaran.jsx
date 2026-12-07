@@ -4,7 +4,6 @@ import { rupiah } from '../../lib/format'
 import { statusLabel } from '../../lib/orders'
 import { Button, Modal, TextField, TextArea, ErrorNote, Empty, Spinner } from '../../components/ui'
 import { PageHeader } from './PanelLayout'
-import DeliveryLocationLink from '../../components/DeliveryLocationLink'
 import { useToast } from '../../context/ToastContext'
 
 export default function Penawaran() {
@@ -53,7 +52,7 @@ export default function Penawaran() {
         const d = res.data
         setSelectedOrder(d)
         setOffer({
-          biaya_pengiriman: d.biaya_pengiriman || 0,
+          biaya_pengiriman: 0,
           catatan_penawaran: d.catatan_penawaran || '',
           items: d.items.map((i) => ({ id_detail: i.id_detail, harga_satuan: i.harga_satuan })),
         })
@@ -221,14 +220,13 @@ export default function Penawaran() {
                 {selectedOrder.data_pengiriman?.nama} ({selectedOrder.data_pengiriman?.no_hp})
               </p>
 <p className="text-slate-600 text-xs sm:text-sm mt-0.5">{selectedOrder.data_pengiriman?.alamat}</p>
-              <DeliveryLocationLink shipping={selectedOrder.data_pengiriman} />
               <p className="text-slate-500 text-xs mt-2">
                 Tipe Pembeli: <span className="capitalize font-semibold text-slate-800">{selectedOrder.data_pengiriman?.tipe_pembeli}</span>
               </p>
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-bold text-slate-900 text-sm">Penyesuaian Harga per Item & Biaya Kirim</h3>
+              <h3 className="font-bold text-slate-900 text-sm">Penyesuaian Harga per Item</h3>
               {selectedOrder.items.map((item, index) => (
                 <TextField
                   key={item.id_detail}
@@ -247,16 +245,6 @@ export default function Penawaran() {
                   }
                 />
               ))}
-              <TextField
-                label="Biaya Pengiriman / Ongkir (Rp)"
-                type="number"
-                min={0}
-                required
-                value={offer.biaya_pengiriman}
-                onChange={(e) =>
-                  setOffer((prev) => ({ ...prev, biaya_pengiriman: Number(e.target.value) }))
-                }
-              />
               <TextArea
                 label="Catatan Penawaran ke Pembeli"
                 maxLength={2000}

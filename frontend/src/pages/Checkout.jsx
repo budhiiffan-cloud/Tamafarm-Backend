@@ -5,7 +5,6 @@ import { useCart } from '../context/CartContext'
 import { api } from '../lib/api'
 import { useFetch } from '../lib/useFetch'
 import { rupiah, qty, getGambarUrl } from '../lib/format'
-import ShippingCalculator from '../components/ShippingCalculator'
 import { rememberOrder } from '../lib/orders'
 
 export default function Checkout() {
@@ -30,8 +29,6 @@ export default function Checkout() {
     jumlah: String(initialQty),
     catatan: '',
   })
-  const [shippingQuote, setShippingQuote] = useState(null)
-  useEffect(() => { setShippingQuote(null) }, [form.negara, form.jumlah, cartItems])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const navigate = useNavigate()
@@ -120,8 +117,6 @@ export default function Checkout() {
       const result = await api.post('/pesanan', {
         ...profile,
         items: payloadItems,
-        shipping_quote_id: shippingQuote?.id,
-        shipping_destination_label: shippingQuote?.destination_label,
       })
 
       if (!isDirectCheckout) {
@@ -157,7 +152,7 @@ export default function Checkout() {
           Formulir Pemesanan
         </h1>
         <p className="mt-1 text-sm text-slate-500 font-normal">
-          Lengkapi data penerima dan alamat pengiriman. Admin akan memeriksa stok dan mengirimkan penawaran transaksi resmi.
+          Lengkapi data penerima dan alamat. Admin akan memeriksa stok dan mengirimkan penawaran transaksi resmi.
         </p>
       </div>
 
@@ -232,7 +227,7 @@ export default function Checkout() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Pengiriman</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
             <textarea
               rows={3}
               value={form.alamat}
@@ -242,8 +237,6 @@ export default function Checkout() {
               className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-slate-800 focus:outline-none"
             />
           </div>
-
-          {form.negara.trim().toLowerCase() === 'indonesia' ? <ShippingCalculator key={`${form.jumlah}-${cartItems.map(i => `${i.id_produk}:${i.jumlah}`).join(',')}`} onSelect={setShippingQuote} /> : <p className="text-xs text-slate-500">Pengiriman luar negeri dikonfirmasi langsung oleh admin.</p>}
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
@@ -318,18 +311,14 @@ export default function Checkout() {
               <span>Subtotal Produk</span>
               <span className="font-semibold text-slate-800">{rupiah(totalCalculated)}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Biaya Pengiriman</span>
-              <span className="text-slate-500 italic">{shippingQuote ? `${rupiah(shippingQuote.cost)} (estimasi)` : 'Dihitung pada Penawaran'}</span>
-            </div>
             <div className="pt-3 border-t border-slate-100 flex justify-between text-sm font-bold text-slate-900">
-              <span>Total Estimasi Awal</span>
-              <span className="text-[#dc4c3e] text-base">{rupiah(totalCalculated + (shippingQuote?.cost || 0))}</span>
+              <span>Total Estimasi</span>
+              <span className="text-[#dc4c3e] text-base">{rupiah(totalCalculated)}</span>
             </div>
           </div>
 
           <div className="rounded-xl bg-amber-50 p-3.5 border border-amber-100 text-[11px] text-amber-800 leading-relaxed">
-            💡 <strong>Alur Transaksi</strong>: Setelah pesanan diajukan, Admin akan memeriksa ketersediaan stok fisik dan mengonfirmasi ongkos kirim resmi. Anda dapat menyetujui penawaran sebelum melakukan pembayaran DP via Midtrans.
+            💡 <strong>Alur Transaksi</strong>: Setelah pesanan diajukan, Admin akan memeriksa ketersediaan stok fisik dan mengirimkan penawaran resmi. Anda dapat menyetujui penawaran sebelum melakukan pembayaran via Midtrans.
           </div>
 
           <button

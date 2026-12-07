@@ -150,7 +150,7 @@ export default function BuyerOrderDetail() {
   const remainingPayment = Math.max(0, Number(order.total) - Number(order.total_dibayar || 0))
   const fullyPaid = order.status_pesanan === 'lunas' || remainingPayment === 0
   const shipmentReceived = order.pengiriman?.status_pengiriman === 'diterima'
-  const isShipped = order.pengiriman?.status_pengiriman === 'dikirim' || shipmentReceived
+  const isShipped = order.status_pesanan === 'dikirim' || order.pengiriman?.status_pengiriman === 'dikirim' || shipmentReceived
   const isCompleted = shipmentReceived && remainingPayment === 0
   const canPayBalance = isOfferAccepted && dpPaid && !fullyPaid && remainingPayment > 0
     && !order.simulasi_pembayaran && !['ditolak', 'dibatalkan'].includes(order.status_pesanan)
@@ -165,7 +165,7 @@ export default function BuyerOrderDetail() {
     { label: 'Pesanan Masuk', done: true },
     { label: 'Penawaran Admin', done: isOfferAccepted || isWaitingOffer },
     { label: paymentStepLabel, done: hasAnyPayment },
-    { label: 'Pengiriman', done: isShipped || isCompleted },
+    { label: 'Dikirim', done: isShipped || isCompleted },
     { label: 'Selesai', done: isCompleted },
   ]
 
@@ -179,9 +179,22 @@ export default function BuyerOrderDetail() {
             <span>/</span>
             <span className="text-slate-800 font-semibold">{code}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Pesanan #{code}
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Pesanan #{code}
+            </h1>
+            <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold capitalize ${
+              order.status_pesanan === 'dikirim'
+                ? 'bg-teal-50 text-teal-700 border border-teal-200'
+                : order.status_pesanan === 'lunas'
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : order.status_pesanan === 'ditolak' || order.status_pesanan === 'dibatalkan'
+                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                : 'bg-slate-100 text-slate-700 border border-slate-200'
+            }`}>
+              {statusLabel(order.status_pesanan)}
+            </span>
+          </div>
           <p className="mt-1 text-xs text-slate-500">
             Dibuat pada: {order.tanggal}
           </p>
@@ -232,7 +245,7 @@ export default function BuyerOrderDetail() {
                 Admin Telah Mengirimkan Rincian Penawaran
               </h2>
               <p className="text-xs sm:text-sm text-slate-700 mt-1">
-                Silakan periksa rincian harga satuan dan biaya pengiriman di bawah ini. Anda dapat menyetujui untuk lanjut ke pembayaran.
+                Silakan periksa rincian harga satuan di bawah ini. Anda dapat menyetujui untuk lanjut ke pembayaran.
               </p>
             </div>
             <span className="self-start shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 px-3.5 py-1 text-xs font-semibold">
@@ -289,42 +302,25 @@ export default function BuyerOrderDetail() {
         </div>
       )}
 
-      {/* Shipment Tracking Card (Product Backlog #23, #28) */}
-      {order.pengiriman && (
-        <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)] space-y-3">
-          <h2 className="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
-            Informasi Pengiriman
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div>
-              <span className="text-slate-400 block mb-0.5">Ekspedisi / Kurir:</span>
-              <span className="font-bold text-slate-800 text-sm">{order.pengiriman.kurir}</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block mb-0.5">Nomor Resi:</span>
-              <span className="font-bold text-slate-800 text-sm font-mono">{order.pengiriman.no_resi}</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block mb-0.5">Status Pengiriman:</span>
-              <span className="font-bold text-teal-600 text-sm capitalize">{order.pengiriman.status_pengiriman}</span>
-            </div>
+      {/* Status Dikirim & Konfirmasi Pesanan Diterima */}
+      {(order.status_pesanan === 'dikirim' || order.pengiriman?.status_pengiriman === 'dikirim') && (
+        <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100 text-teal-800 px-3 py-0.5 text-xs font-bold mb-1.5">
+              Status: Dikirim
+            </span>
+            <h2 className="text-base font-bold text-slate-900">Pesanan Anda Sedang Dikirim</h2>
+            <p className="text-xs text-slate-600 mt-1">
+              Klik tombol konfirmasi di samping apabila pesanan sudah Anda terima dengan baik.
+            </p>
           </div>
-
-          {order.pengiriman.status_pengiriman === 'dikirim' && (
-            <div className="pt-3 border-t border-slate-100 flex justify-end">
-              <button
-                onClick={confirmReceived}
-                disabled={busy}
-                className="rounded-xl bg-[#0c1929] hover:bg-[#182638] px-5 py-2.5 text-xs font-semibold text-white shadow-xs cursor-pointer"
-              >
-                Konfirmasi Pesanan Diterima
-              </button>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-6 border-t border-slate-100 pt-3 text-xs text-slate-600">
-            <p>Tanggal dikirim: <strong>{order.pengiriman.tanggal_kirim || '-'}</strong></p>
-            <p>Tanggal diterima: <strong>{order.pengiriman.tanggal_terima || 'Belum diterima'}</strong></p>
-          </div>
+          <button
+            onClick={confirmReceived}
+            disabled={busy}
+            className="rounded-xl bg-[#0c1929] hover:bg-[#182638] px-5 py-2.5 text-xs font-semibold text-white shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            Konfirmasi Pesanan Diterima
+          </button>
         </div>
       )}
 
@@ -349,10 +345,6 @@ export default function BuyerOrderDetail() {
         </div>
 
         <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
-          <div className="flex justify-between text-slate-600">
-            <span>Biaya Pengiriman</span>
-            <span className="font-semibold text-slate-800">{rupiah(order.biaya_pengiriman)}</span>
-          </div>
           <div className="flex justify-between text-slate-600">
             <span>Total yang Sudah Dibayar</span>
             <span className="font-semibold text-emerald-600">{rupiah(order.total_dibayar)}</span>

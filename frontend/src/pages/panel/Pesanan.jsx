@@ -10,9 +10,6 @@ import { useFetch } from '../../lib/useFetch'
 
 import { PageHeader } from './PanelLayout'
 
-import ShippingCalculator from '../../components/ShippingCalculator'
-
-import DeliveryLocationLink from '../../components/DeliveryLocationLink'
 import { useToast } from '../../context/ToastContext'
 
 
@@ -56,8 +53,6 @@ export default function Pesanan() {
 
   const [offer, setOffer] = useState({ biaya_pengiriman: 0, catatan_penawaran: '', items: [] })
 
-  const [shipment, setShipment] = useState({ kurir: '', no_resi: '' })
-
   const [failure, setFailure] = useState('')
 
   const [busy, setBusy] = useState(false)
@@ -94,17 +89,13 @@ export default function Pesanan() {
 
         setOffer({
 
-          biaya_pengiriman: Number(r.data.versi_penawaran > 0 ? (r.data.biaya_pengiriman || 0) : (r.data.data_pengiriman?.estimasi_ongkir?.cost ?? r.data.biaya_pengiriman ?? 0)),
+          biaya_pengiriman: 0,
 
           catatan_penawaran: r.data.catatan_penawaran || '',
 
           items: r.data.items.map((item) => ({ id_detail: item.id_detail, harga_satuan: Number(item.harga_satuan) })),
 
         })
-
-        const est = r.data.data_pengiriman?.estimasi_ongkir
-        const defaultKurir = est ? `${(est.courier || '').toUpperCase()} ${est.service || ''}`.trim() : ''
-        setShipment({ kurir: r.data.pengiriman?.kurir || defaultKurir, no_resi: r.data.pengiriman?.no_resi || '' })
 
       })
 
@@ -644,20 +635,6 @@ export default function Pesanan() {
 
                     <p className="text-slate-600">{order.data_pengiriman.alamat}, {order.data_pengiriman.negara}</p>
 
-                    <DeliveryLocationLink shipping={order.data_pengiriman} />
-
-                    {order.data_pengiriman.estimasi_ongkir && <div className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-
-                      <p className="font-bold">Estimasi RajaOngkir dari pembeli (perlu konfirmasi)</p>
-
-                      <p>Tujuan: {order.data_pengiriman.tujuan_ongkir}</p>
-
-                      <p>{order.data_pengiriman.estimasi_ongkir.courier.toUpperCase()} {order.data_pengiriman.estimasi_ongkir.service} · {order.data_pengiriman.estimasi_ongkir.weight} gram · {rupiah(order.data_pengiriman.estimasi_ongkir.cost)}</p>
-
-                      <p>Periksa berat termasuk kemasan dan penerimaan lobster hidup sebelum menetapkan ongkir penawaran.</p>
-
-                    </div>}
-
                     <p className="text-slate-500 text-xs">
 
                       Tipe Pembeli: <strong className="capitalize">{order.data_pengiriman.tipe_pembeli}</strong>
@@ -856,48 +833,6 @@ export default function Pesanan() {
 
                     ))}
 
-                    {(!order.data_pengiriman?.negara || order.data_pengiriman.negara.trim().toLowerCase() === 'indonesia') && <div className="rounded-xl border border-slate-200 bg-white p-4">
-
-                      <p className="text-xs text-slate-600 mb-3">Pilih layanan RajaOngkir di bawah untuk mengisi ongkir penawaran secara otomatis. Pastikan berat mencakup kemasan.</p>
-
-                      <ShippingCalculator key={code} onSelect={(quote) => {
-
-                        if (quote) setOffer(f => ({ ...f, biaya_pengiriman: quote.cost }))
-
-                      }} />
-
-                    </div>}
-
-                    <div>
-
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-
-                        Biaya Pengiriman / Ongkir (Rp)
-
-                      </label>
-
-                      <input
-
-                        type="number"
-
-                        min={0}
-
-                        required
-
-                        value={offer.biaya_pengiriman}
-
-                        onChange={(e) =>
-
-                          setOffer((f) => ({ ...f, biaya_pengiriman: Number(e.target.value) }))
-
-                        }
-
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-slate-800 focus:outline-none"
-
-                      />
-
-                    </div>
-
                     <div>
 
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -964,94 +899,25 @@ export default function Pesanan() {
 
 
 
-                {/* Form Input Resi Pengiriman */}
-
+                {/* Ubah Status ke Dikirim (tanpa kartu/form pengiriman barang) */}
                 {order.status_penawaran === 'diterima' &&
-
                   order.pembayaran?.some((p) => p.status_bayar === 'dibayar') &&
-
+                  order.status_pesanan !== 'dikirim' &&
                   order.pengiriman?.status_pengiriman !== 'diterima' && (
-
-                    <form
-
-                      onSubmit={(e) => {
-
-                        e.preventDefault()
-
-                        save('pengiriman', shipment)
-
-                      }}
-
-                      className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-3"
-
-                    >
-
-                      <h3 className="font-bold text-slate-900 text-sm">
-
-                        Input Ekspedisi & Nomor Resi
-
-                      </h3>
-
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/50 p-5">
                       <div>
-
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Kurir / Ekspedisi</label>
-
-                        <input
-
-                          type="text"
-
-                          required
-
-                          value={shipment.kurir}
-
-                          onChange={(e) => setShipment((s) => ({ ...s, kurir: e.target.value }))}
-
-                          placeholder="Contoh: JNE Cargo / Ekspedisi Khusus Lobster"
-
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-slate-800 focus:outline-none"
-
-                        />
-
+                        <h3 className="font-bold text-slate-900 text-sm">Status Pengiriman</h3>
+                        <p className="text-xs text-slate-500 mt-0.5">Ubah status pesanan menjadi Dikirim.</p>
                       </div>
-
-                      <div>
-
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Nomor Resi / Surat Jalan</label>
-
-                        <input
-
-                          type="text"
-
-                          required
-
-                          value={shipment.no_resi}
-
-                          onChange={(e) => setShipment((s) => ({ ...s, no_resi: e.target.value }))}
-
-                          placeholder="Contoh: TM-LOB-99210"
-
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-slate-800 focus:outline-none"
-
-                        />
-
-                      </div>
-
                       <button
-
-                        type="submit"
-
+                        type="button"
                         disabled={busy}
-
-                        className="rounded-xl bg-[#0c1929] hover:bg-[#182638] px-5 py-2.5 text-xs font-semibold text-white shadow-xs cursor-pointer"
-
+                        onClick={() => save('pengiriman', {})}
+                        className="rounded-xl bg-[#0c1929] hover:bg-[#182638] px-5 py-2.5 text-xs font-semibold text-white shadow-xs cursor-pointer disabled:opacity-50"
                       >
-
-                        Simpan Pengiriman
-
+                        Tandai Dikirim
                       </button>
-
-                    </form>
-
+                    </div>
                   )}
 
               </div>

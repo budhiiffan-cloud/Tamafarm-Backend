@@ -183,43 +183,18 @@ export default function ShippingCalculator({ onSelect, defaultDestination = '', 
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Berat total termasuk kemasan (gram)
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="1000000"
-              value={weight}
-              onChange={e => handleWeightChange(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-slate-800 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Kurir untuk estimasi
-            </label>
-            <select
-              value={courier}
-              onChange={e => handleCourierChange(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-slate-800 focus:outline-none"
-            >
-              {[
-                ['jne', 'JNE Express'],
-                ['jnt', 'J&T Express'],
-                ['sicepat', 'SiCepat'],
-                ['pos', 'POS Indonesia'],
-                ['tiki', 'TIKI']
-              ].map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            Berat total termasuk kemasan (gram)
+          </label>
+          <input
+            type="number"
+            min="1"
+            max="1000000"
+            value={weight}
+            onChange={e => handleWeightChange(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-slate-800 focus:outline-none"
+          />
         </div>
 
         {destination && (

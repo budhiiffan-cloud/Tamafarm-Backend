@@ -199,7 +199,7 @@ class AdminOrderController extends Controller
 
     public function shipment(Request $request, string $code): JsonResponse
     {
-        $data = $request->validate(['kurir' => 'required|string|max:100', 'no_resi' => 'required|string|max:100']);
+        $data = $request->validate(['kurir' => 'nullable|string|max:100', 'no_resi' => 'nullable|string|max:100']);
         DB::transaction(function () use ($code, $data): void {
             $order = DB::table('pesanan')->where('kode_pesanan', $code)->lockForUpdate()->first();
             abort_if($order === null, 404);
@@ -207,11 +207,18 @@ class AdminOrderController extends Controller
             abort_unless($order->status_penawaran === 'diterima' && $hasPaid, 409, 'Pembayaran harus dilakukan sebelum pengiriman.');
             $shipment = DB::table('pengiriman')->where('id_pesanan', $order->id_pesanan)->first();
             abort_if($shipment?->status_pengiriman === 'diterima', 409, 'Pesanan sudah diterima.');
-            DB::table('pengiriman')->updateOrInsert(['id_pesanan' => $order->id_pesanan], array_merge($data, ['status_pengiriman' => 'dikirim', 'tanggal_kirim' => now()->toDateString(), 'updated_at' => now()]));
+            $payload = [
+                'kurir' => trim((string) ($data['kurir'] ?? '')) ?: '-',
+                'no_resi' => trim((string) ($data['no_resi'] ?? '')) ?: '-',
+                'status_pengiriman' => 'dikirim',
+                'tanggal_kirim' => now()->toDateString(),
+                'updated_at' => now(),
+            ];
+            DB::table('pengiriman')->updateOrInsert(['id_pesanan' => $order->id_pesanan], $payload);
             DB::table('pesanan')->where('id_pesanan', $order->id_pesanan)->update(['status_pesanan' => 'dikirim', 'updated_at' => now()]);
             $this->firebase->enqueue($code);
         });
 
-        return response()->json(['message' => 'Informasi pengiriman disimpan.']);
+        return response()->json(['message' => 'Status pesanan diubah menjadi dikirim.']);
     }
 }
