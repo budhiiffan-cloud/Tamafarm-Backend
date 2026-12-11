@@ -21,7 +21,7 @@ return [
         'url' => env('SUPABASE_URL'),
         'server_key' => env('SUPABASE_SERVER_KEY'),
         'proof_bucket' => env('SUPABASE_PROOF_BUCKET', 'bukti-pembayaran'),
-        'product_bucket' => env('SUPABASE_PRODUCT_BUCKET', 'produk'),
+        'product_bucket' => env('SUPABASE_PRODUCT_BUCKET', 'foto-produk'),
     ],
     'transfer' => [
         'bank' => env('TRANSFER_BANK'),
