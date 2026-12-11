@@ -96,6 +96,8 @@ class ConsultationController extends Controller
             $message->gambar_url = $product?->gambar_url;
             $message->deskripsi = $product?->deskripsi;
             $message->ukuran = $product?->ukuran;
+            $message->is_ai = $message->pengirim === 'admin'
+                && str_starts_with((string) $message->isi_pesan, AiConsultationController::AI_PREFIX);
         }
 
         return response()->json(['data' => $messages]);

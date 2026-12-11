@@ -2,6 +2,13 @@ import { useState, useEffect, useRef } from 'react'
 import ChatMessageContext from '../../components/ChatMessageContext'
 import { api } from '../../lib/api'
 
+const AI_PREFIX = '[Asisten AI] '
+
+function stripAiPrefix(text) {
+  const raw = String(text || '')
+  return raw.startsWith(AI_PREFIX) ? raw.slice(AI_PREFIX.length) : raw
+}
+
 export default function Konsultasi() {
   const [page, setPage] = useState(1)
   const [threads, setThreads] = useState([])
@@ -179,11 +186,13 @@ export default function Konsultasi() {
                     </div>
                     <p className="text-xs text-slate-500 truncate">
                       {thread.pengirim === 'admin' ? (
-                        <span className="text-slate-400 font-medium">Anda: </span>
+                        <span className="text-slate-400 font-medium">
+                          {String(thread.isi_pesan || '').startsWith(AI_PREFIX) ? 'AI: ' : 'Anda: '}
+                        </span>
                       ) : (
                         <span className="text-emerald-600 font-semibold">Pelanggan: </span>
                       )}
-                      {thread.isi_pesan}
+                      {stripAiPrefix(thread.isi_pesan)}
                     </p>
                   </button>
                 )
@@ -212,20 +221,28 @@ export default function Konsultasi() {
               <div className="flex-1 overflow-y-auto space-y-3.5 py-4 pr-1">
                 {messages.map((m, i) => {
                   const isAdmin = m.pengirim === 'admin'
+                  const isAi = Boolean(m.is_ai) || String(m.isi_pesan || '').startsWith(AI_PREFIX)
                   return (
                     <div
                       key={m.id_konsultasi || i}
                       className={`flex flex-col ${isAdmin ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`rounded-2xl px-4 py-3 text-xs sm:text-sm max-w-[80%] leading-relaxed ${
+                        className={`rounded-2xl px-4 py-3 text-xs sm:text-sm max-w-[80%] leading-relaxed whitespace-pre-line ${
                           isAdmin
-                            ? 'bg-[#fdeee7] text-slate-800 rounded-tr-sm ml-auto'
+                            ? (isAi ? 'bg-[#ecf3f4] text-slate-800 rounded-tr-sm ml-auto border border-teal-200' : 'bg-[#fdeee7] text-slate-800 rounded-tr-sm ml-auto')
                             : 'bg-[#ecf3f4] text-slate-800 rounded-tl-sm'
                         }`}
                       >
+                        {isAdmin && (
+                          <div className="mb-1">
+                            <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${isAi ? 'bg-teal-700 text-white' : 'bg-[#dc4c3e] text-white'}`}>
+                              {isAi ? 'Asisten AI' : 'Admin'}
+                            </span>
+                          </div>
+                        )}
                         <ChatMessageContext message={m} />
-                        {m.isi_pesan}
+                        {stripAiPrefix(m.isi_pesan)}
                       </div>
                       {!isAdmin && <button type="button" disabled={busy} className="mt-1 px-2 text-xs font-semibold text-slate-600 underline" onClick={() => { setReplyTo(m); replyInput.current?.focus() }}>Balas</button>}
                     </div>

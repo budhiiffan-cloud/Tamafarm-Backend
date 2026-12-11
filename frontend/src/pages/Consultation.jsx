@@ -5,6 +5,13 @@ import { useFetch } from '../lib/useFetch'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 
+const AI_PREFIX = '[Asisten AI] '
+
+function stripAiPrefix(text) {
+  const raw = String(text || '')
+  return raw.startsWith(AI_PREFIX) ? raw.slice(AI_PREFIX.length) : raw
+}
+
 export default function Consultation() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -19,6 +26,7 @@ export default function Consultation() {
   const [replyTo, setReplyTo] = useState(null)
   const messageInput = useRef(null)
   const [busy, setBusy] = useState(false)
+  const [chatMode, setChatMode] = useState('ai') // 'ai' | 'admin'
   const [errorMsg, setErrorMsg] = useState('')
   const chatEndRef = useRef(null)
 
@@ -118,16 +126,35 @@ export default function Consultation() {
     }
 
     try {
-      await api.post(
-        `/konsultasi/${currentSession.id_pelanggan}`,
-        {
-          isi_pesan: textToSend,
-          pengirim: 'pelanggan',
-          id_produk: replyTo ? undefined : selectedProduct?.id_produk,
-          balas_id: replyTo?.id_konsultasi,
-        },
-        { headers: currentSession.token_konsultasi ? { 'X-Chat-Token': currentSession.token_konsultasi } : {} }
-      )
+      const lower = textToSend.toLowerCase()
+      const wantsAdmin = lower.includes('chat admin') || lower.includes('hubungi admin')
+      const wantsAi = lower === 'chat ai' || lower.includes('kembali ke ai')
+
+      if (wantsAdmin || wantsAi || (chatMode === 'ai' && !replyTo)) {
+        const res = await api.post(
+          '/konsultasi/ai',
+          {
+            prompt: textToSend,
+            id_pelanggan: currentSession.id_pelanggan,
+            id_produk: selectedProduct?.id_produk,
+          },
+          { headers: currentSession.token_konsultasi ? { 'X-Chat-Token': currentSession.token_konsultasi } : {} }
+        )
+        const nextMode = res?.data?.data?.mode || res?.data?.mode
+        if (nextMode === 'admin') setChatMode('admin')
+        else if (nextMode === 'ai') setChatMode('ai')
+      } else {
+        await api.post(
+          `/konsultasi/${currentSession.id_pelanggan}`,
+          {
+            isi_pesan: textToSend,
+            pengirim: 'pelanggan',
+            id_produk: replyTo ? undefined : selectedProduct?.id_produk,
+            balas_id: replyTo?.id_konsultasi,
+          },
+          { headers: currentSession.token_konsultasi ? { 'X-Chat-Token': currentSession.token_konsultasi } : {} }
+        )
+      }
       if (!messageText) setText('')
       setReplyTo(null)
       await loadMessages(currentSession.id_pelanggan, currentSession.token_konsultasi)
@@ -142,11 +169,11 @@ export default function Consultation() {
     if (topic === 'MOQ Produk') {
       sendMessage('Berapa minimal pembelian (MOQ) produk lobster?')
     } else if (topic === 'Ketersediaan Stok') {
-      sendMessage('Bagaimana ketersediaan stok lobster air tawar hari ini?')
+      sendMessage('Stok produk lobster yang tersedia sekarang apa saja?')
     } else if (topic === 'Estimasi Ongkir') {
-      sendMessage('Berapa estimasi ongkir pengiriman lobster hidup?')
-    } else if (topic === 'Status Pesanan') {
-      sendMessage('Bagaimana cara mengecek status pesanan saya?')
+      sendMessage('Bagaimana pengiriman dan menjaga kesegaran lobster hidup?')
+    } else if (topic === 'Chat Admin') {
+      sendMessage('chat admin')
     }
   }
 
@@ -173,8 +200,30 @@ export default function Consultation() {
         {/* Left Column: Chat Window */}
         <div className="rounded-2xl border border-slate-100 bg-white p-6 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.02)] lg:col-span-8 flex flex-col h-[560px]">
           {/* Card Header */}
-          <div className="mb-4 pb-3 border-b border-slate-50">
-            <h2 className="text-base font-bold text-slate-900">Admin TAMA FARM</h2>
+          <div className="mb-4 pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                {chatMode === 'admin' ? 'Admin TAMA FARM' : 'Asisten Tamafarm AI'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {chatMode === 'admin'
+                  ? 'Terhubung ke Admin • Ketik "chat ai" untuk kembali ke AI'
+                  : 'Cek stok real-time & konsultasi instan • Ketik "chat admin" untuk Admin'}
+              </p>
+            </div>
+            {chatMode === 'admin' ? (
+              <button
+                type="button"
+                onClick={() => sendMessage('chat ai')}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Kembali ke AI
+              </button>
+            ) : (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                AI Aktif
+              </span>
+            )}
           </div>
 
           {/* Messages list */}
@@ -188,20 +237,28 @@ export default function Consultation() {
             )}
             {messages.map((msg, index) => {
               const isAdmin = msg.pengirim === 'admin'
+              const isAi = Boolean(msg.is_ai) || String(msg.isi_pesan || '').startsWith(AI_PREFIX)
               return (
                 <div
                   key={msg.id_konsultasi || index}
                   className={`flex flex-col ${isAdmin ? 'items-start' : 'items-end'}`}
                 >
                   <div
-                    className={`rounded-2xl px-5 py-3.5 text-sm leading-relaxed max-w-[85%] sm:max-w-[75%] ${
+                    className={`rounded-2xl px-5 py-3.5 text-sm leading-relaxed max-w-[85%] sm:max-w-[75%] whitespace-pre-line ${
                       isAdmin
                         ? 'bg-[#ecf3f4] text-slate-800 rounded-tl-sm'
                         : 'bg-[#fdeee7] text-slate-800 rounded-tr-sm ml-auto'
                     }`}
                   >
+                    {isAdmin && (
+                      <div className="mb-1.5">
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${isAi ? 'bg-teal-700 text-white' : 'bg-emerald-700 text-white'}`}>
+                          {isAi ? 'Asisten AI' : 'Admin Tamafarm'}
+                        </span>
+                      </div>
+                    )}
                     <ChatMessageContext message={msg} />
-                    {msg.isi_pesan}
+                    {stripAiPrefix(msg.isi_pesan)}
                   </div>
                   {isAdmin && (
                     <button type="button" disabled={busy} onClick={() => { setReplyTo(msg); messageInput.current?.focus() }} className="mt-1 px-2 text-xs font-semibold text-slate-600 underline">
@@ -269,7 +326,7 @@ export default function Consultation() {
               'MOQ Produk',
               'Ketersediaan Stok',
               'Estimasi Ongkir',
-              'Status Pesanan',
+              'Chat Admin',
             ].map((topic) => (
               <button
                 key={topic}
