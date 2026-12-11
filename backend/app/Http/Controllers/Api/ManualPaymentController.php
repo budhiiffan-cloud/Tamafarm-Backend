@@ -18,8 +18,10 @@ class ManualPaymentController extends Controller
     {
         $this->access->authorize($request, $code);
         $data = $request->validate([
-            'jenis' => 'required|in:dp,pelunasan', 'upload_key' => 'required|uuid',
-            'bukti' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=4096,max_height=4096',
+            'jenis' => 'required|in:dp,pelunasan',
+            'upload_key' => 'required|uuid',
+            'bukti' => 'required_without:bukti_path|nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=4096,max_height=4096',
+            'bukti_path' => 'required_without:bukti|nullable|string|max:255',
         ]);
         $result = DB::transaction(function () use ($request, $code, $data): array {
             $order = $this->access->authorize($request, $code, true);
@@ -42,9 +44,19 @@ class ManualPaymentController extends Controller
             $percent = max(1, min(99, (int) config('services.midtrans.dp_percent', 50)));
             $amount = $data['jenis'] === 'dp' ? (int) ceil((float) $order->total * $percent / 100) : (int) round((float) $order->total - $paid);
             abort_if($amount <= 0 || $amount + $paid > (float) $order->total, 409, 'Tagihan sudah dibayar. Perbarui pesanan.');
-            $file = $request->file('bukti');
-            $path = $order->id_pesanan.'/'.$data['upload_key'].'.'.$file->extension();
-            $this->storage->upload($path, $file);
+            if ($request->hasFile('bukti')) {
+                $file = $request->file('bukti');
+                $path = $order->id_pesanan.'/'.$data['upload_key'].'.'.$file->extension();
+                $this->storage->upload($path, $file);
+            } else {
+                $path = ltrim((string) ($data['bukti_path'] ?? ''), '/');
+                $expectedPrefix = $order->id_pesanan.'/'.$data['upload_key'].'.';
+                abort_unless(
+                    str_starts_with($path, $expectedPrefix) && preg_match('/\.(jpg|jpeg|png|webp)$/i', $path) === 1,
+                    422,
+                    'Path bukti pembayaran Supabase tidak valid.'
+                );
+            }
             $id = DB::table('pembayaran')->insertGetId([
                 'id_pesanan' => $order->id_pesanan, 'jenis' => $data['jenis'], 'metode' => $simulation ? 'simulasi' : 'transfer_manual',
                 'mata_uang' => 'IDR', 'jumlah' => $amount, 'status_bayar' => 'menunggu',

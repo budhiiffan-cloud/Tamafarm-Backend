@@ -35,6 +35,11 @@ return [
         'dp_percent' => (int) env('MIDTRANS_DP_PERCENT', 50),
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

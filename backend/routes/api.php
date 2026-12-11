@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminOrderController;
+use App\Http\Controllers\Api\AiConsultationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BuyerOrderController;
 use App\Http\Controllers\Api\BuyerProfileController;
@@ -35,6 +36,7 @@ Route::post('/pesanan/{code}/pembayaran', [PaymentController::class, 'create'])-
 Route::post('/pesanan/{code}/status-pembayaran', [PaymentController::class, 'refresh'])->middleware('throttle:60,1');
 Route::post('/midtrans/notification', [PaymentController::class, 'webhook']);
 Route::post('/konsultasi/mulai', [ConsultationController::class, 'start'])->middleware('throttle:30,1');
+Route::post('/konsultasi/ai', [AiConsultationController::class, 'ask'])->middleware('throttle:30,1');
 Route::get('/konsultasi/{id}', [ConsultationController::class, 'messages'])->middleware('throttle:120,1');
 Route::post('/konsultasi/{id}', [ConsultationController::class, 'send'])->middleware('throttle:60,1');
 
